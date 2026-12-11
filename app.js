@@ -8,6 +8,8 @@ const GEMINI_KEY_STORAGE = 'rebuild_gemini_key_v1';
 const GEMINI_MODEL_STORAGE = 'rebuild_gemini_model_v1';
 const CLOUD_URL_STORAGE = 'rebuild_cloud_url_v1';
 const CLOUD_CODE_STORAGE = 'rebuild_cloud_code_v1';
+const GCAL_CLIENT_ID_STORAGE = 'rebuild_gcal_client_id_v1';
+const GCAL_TOKEN_SESSION = 'rebuild_gcal_token_v1';
 
 const DEFAULT_HABITS = [
   {
@@ -330,7 +332,8 @@ async function syncPush(silent = false) {
       ...state,
       _syncPrefs: {
         geminiKey: localStorage.getItem(GEMINI_KEY_STORAGE) || '',
-        geminiModel: getSelectedModel()
+        geminiModel: getSelectedModel(),
+        gcalClientId: localStorage.getItem(GCAL_CLIENT_ID_STORAGE) || ''
       }
     };
     const res = await fetch(endpoint, {
@@ -357,6 +360,9 @@ function applySyncedPrefs(cloudData) {
   }
   if (prefs.geminiModel) {
     localStorage.setItem(GEMINI_MODEL_STORAGE, prefs.geminiModel);
+  }
+  if (prefs.gcalClientId && !localStorage.getItem(GCAL_CLIENT_ID_STORAGE)) {
+    localStorage.setItem(GCAL_CLIENT_ID_STORAGE, prefs.gcalClientId);
   }
 }
 
@@ -1062,12 +1068,25 @@ function renderFomoTab() {
           <div class="debt-foot">
             <span class="muted small">Đã trả ${formatVND(paid)} / ${formatVND(total)} (${pct}%)</span>
             <div class="btn-group">
+              ${!isPaid && d.due ? '<button type="button" class="btn btn-ghost btn-sm btn-debt-cal" title="Thêm nhắc hạn trả vào Google Calendar">📅 Nhắc lịch</button>' : ''}
               ${!isPaid ? '<button type="button" class="btn btn-accent btn-sm btn-pay-part">💸 Trả bớt</button>' : ''}
               ${!isPaid ? '<button type="button" class="btn btn-primary btn-sm btn-pay-all">✅ Trả hết</button>' : ''}
               <button type="button" class="btn-delete-habit btn-del-debt" title="Xoá khoản nợ">×</button>
             </div>
           </div>
         `;
+
+        const debtCalBtn = div.querySelector('.btn-debt-cal');
+        if (debtCalBtn) {
+          debtCalBtn.addEventListener('click', () => {
+            createGCalEvent({
+              summary: `💸 Hạn trả nợ: ${d.name} (${formatVND(rem)})`,
+              date: d.due,
+              allDay: true,
+              description: `Khoản nợ ${d.type || ''} trong REBUILD. Số tiền còn lại: ${formatVND(rem)}.`
+            });
+          });
+        }
 
         const payPartBtn = div.querySelector('.btn-pay-part');
         if (payPartBtn) {
@@ -1314,6 +1333,7 @@ Phong cách giao tiếp:
     .reduce((s, e) => s + Number(e.amount || 0), 0);
   const totalDebtRem = (state.debts || [])
     .reduce((s, d) => s + Math.max(0, Number(d.total || 0) - Number(d.paid || 0)), 0);
+  const todayCalText = getTodayGCalSummaryForCoach();
 
   return `${base}
 
@@ -1323,6 +1343,7 @@ DỮ LIỆU THỰC TẾ HÔM NAY (${todayKey}, hiện tại ${nowStr}):
 - Chưa hoàn thành: ${todoHabits.length ? todoHabits.join(', ') : 'Đã xong hết!'}
 - Tập trung hôm nay: ${log.focusMinutes || 0} phút (${log.focusSessions || 0} phiên Pomodoro)
 - Chi tiêu hôm nay: ${formatVND(todaySpent)} | Tổng nợ còn lại: ${formatVND(totalDebtRem)} | Tiền đã cứu khỏi FOMO: ${formatVND(fomoSaved)}
+- Lịch Google Calendar hôm nay: ${todayCalText}
 - Đang cách ly 48h FOMO: ${fomoWaiting.length ? fomoWaiting.join(', ') : 'Không có'}
 - Mức năng lượng (1-5): ${log.mood || 'Chưa chọn'} | Ghi chú: ${log.note || '(Trống)'}`;
 }
@@ -1448,6 +1469,271 @@ async function sendChatMessage(userText) {
     coachBusy = false;
     document.getElementById('btn-chat-send').disabled = false;
     renderCoachTab();
+  }
+}
+
+/* ============================================================
+   GOOGLE CALENDAR 2-WAY INTEGRATION (OAUTH + CALENDAR API v3)
+   ============================================================ */
+let gcalEvents = [];
+let gcalTokenClient = null;
+
+function getGCalToken() {
+  try {
+    const raw = sessionStorage.getItem(GCAL_TOKEN_SESSION);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed.token && parsed.expiresAt > Date.now() + 60000) {
+      return parsed.token;
+    }
+  } catch (e) {}
+  return null;
+}
+
+function saveGCalToken(token, expiresInSec = 3500) {
+  sessionStorage.setItem(GCAL_TOKEN_SESSION, JSON.stringify({
+    token,
+    expiresAt: Date.now() + expiresInSec * 1000
+  }));
+}
+
+function getTodayGCalSummaryForCoach() {
+  if (!gcalEvents.length) return getGCalToken() ? 'Hôm nay chưa có sự kiện nào' : 'Chưa kết nối Google Calendar';
+  const todayKey = getDateKey();
+  const todayEvs = gcalEvents.filter(ev => {
+    const s = ev.start?.dateTime || ev.start?.date || '';
+    return s.startsWith(todayKey);
+  });
+  if (!todayEvs.length) return 'Hôm nay trống lịch';
+  return todayEvs.map(ev => {
+    const t = ev.start?.dateTime
+      ? new Date(ev.start.dateTime).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
+      : 'Cả ngày';
+    return `${t} ${ev.summary || '(Không tên)'}`;
+  }).join('; ');
+}
+
+function renderCalendarTab() {
+  const dateInput = document.getElementById('gcal-date');
+  if (dateInput && !dateInput.value) dateInput.value = getDateKey();
+
+  const clientId = (localStorage.getItem(GCAL_CLIENT_ID_STORAGE) || '').trim();
+  const idInput = document.getElementById('input-gcal-client-id');
+  const cfgBox = document.getElementById('gcal-config-box');
+  const statusEl = document.getElementById('gcal-status-text');
+  const btnConnect = document.getElementById('btn-gcal-connect');
+  const btnRefresh = document.getElementById('btn-gcal-refresh');
+  const btnSignout = document.getElementById('btn-gcal-signout');
+
+  if (idInput && !idInput.value && clientId) idInput.value = clientId;
+
+  const token = getGCalToken();
+  if (token) {
+    statusEl.textContent = '✅ Đã kết nối Google Calendar (Đồng bộ 2 chiều)';
+    btnConnect.classList.add('hidden');
+    btnRefresh.classList.remove('hidden');
+    btnSignout.classList.remove('hidden');
+    if (!cfgBox.dataset.userToggled) cfgBox.classList.add('hidden');
+  } else if (clientId) {
+    statusEl.textContent = 'Đã lưu Client ID — bấm "🔗 Kết nối Google" để xem & đồng bộ lịch';
+    btnConnect.classList.remove('hidden');
+    btnRefresh.classList.add('hidden');
+    btnSignout.classList.add('hidden');
+    if (!cfgBox.dataset.userToggled) cfgBox.classList.add('hidden');
+  } else {
+    statusEl.textContent = 'Chưa cấu hình Client ID — dán OAuth Client ID bên dưới (hoặc tạo nhanh sự kiện)';
+    btnConnect.classList.remove('hidden');
+    btnRefresh.classList.add('hidden');
+    btnSignout.classList.add('hidden');
+    cfgBox.classList.remove('hidden');
+  }
+
+  const listEl = document.getElementById('gcal-events-list');
+  if (!listEl) return;
+  listEl.innerHTML = '';
+
+  if (!token) {
+    listEl.innerHTML = '<div class="empty-state">Bấm <strong>🔗 Kết nối Google</strong> để hiển thị lịch học & lịch cá nhân 7 ngày tới ngay tại đây.</div>';
+    return;
+  }
+
+  if (!gcalEvents.length) {
+    listEl.innerHTML = '<div class="empty-state">7 ngày tới chưa có sự kiện nào trên Google Calendar.</div>';
+    return;
+  }
+
+  const todayKey = getDateKey();
+  let lastDay = '';
+  gcalEvents.forEach(ev => {
+    const startRaw = ev.start?.dateTime || ev.start?.date || '';
+    const dayKey = startRaw.slice(0, 10);
+    if (dayKey !== lastDay) {
+      lastDay = dayKey;
+      const hd = document.createElement('div');
+      hd.className = 'gcal-day-header';
+      hd.textContent = dayKey === todayKey ? `📌 Hôm nay (${dayKey})` : `📅 ${dayKey}`;
+      listEl.appendChild(hd);
+    }
+
+    let timeLabel = 'Cả ngày';
+    if (ev.start?.dateTime) {
+      const sTime = new Date(ev.start.dateTime).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+      const eTime = ev.end?.dateTime ? new Date(ev.end.dateTime).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : '';
+      timeLabel = eTime ? `${sTime} – ${eTime}` : sTime;
+    }
+
+    const row = document.createElement('div');
+    row.className = 'gcal-event-item';
+    row.innerHTML = `
+      <div>
+        <div class="gcal-event-time">${escapeHtml(timeLabel)}</div>
+        <div class="gcal-event-title">${escapeHtml(ev.summary || '(Không tiêu đề)')}</div>
+        ${ev.description ? `<div class="muted small">${escapeHtml(ev.description.slice(0, 90))}</div>` : ''}
+      </div>
+      <div class="btn-group">
+        ${ev.htmlLink ? `<a href="${escapeHtml(ev.htmlLink)}" target="_blank" rel="noopener noreferrer" class="btn btn-ghost btn-sm" title="Mở trên Google Calendar">↗</a>` : ''}
+        <button type="button" class="btn-delete-habit btn-del-gcal" title="Xoá sự kiện này khỏi Google Calendar">×</button>
+      </div>
+    `;
+    row.querySelector('.btn-del-gcal').addEventListener('click', () => {
+      if (confirm(`Xoá sự kiện "${ev.summary || 'này'}" khỏi Google Calendar?`)) {
+        deleteGCalEvent(ev.id);
+      }
+    });
+    listEl.appendChild(row);
+  });
+}
+
+function connectGoogleCalendar() {
+  const clientId = (localStorage.getItem(GCAL_CLIENT_ID_STORAGE) || '').trim();
+  if (!clientId) {
+    showToast('Vui lòng dán và Lưu Google OAuth Client ID trước nhé!');
+    document.getElementById('gcal-config-box').classList.remove('hidden');
+    document.getElementById('input-gcal-client-id').focus();
+    return;
+  }
+  if (!window.google || !google.accounts || !google.accounts.oauth2) {
+    showToast('Đang tải thư viện Google — chờ 2 giây rồi bấm lại nhé!');
+    return;
+  }
+  gcalTokenClient = google.accounts.oauth2.initTokenClient({
+    client_id: clientId,
+    scope: 'https://www.googleapis.com/auth/calendar.events',
+    callback: (resp) => {
+      if (resp.error) {
+        showToast(`⚠️ Đăng nhập Google thất bại: ${resp.error}`);
+        return;
+      }
+      saveGCalToken(resp.access_token, Number(resp.expires_in || 3500));
+      showToast('✅ Đã kết nối Google Calendar 2 chiều!');
+      fetchGCalEvents();
+    }
+  });
+  gcalTokenClient.requestAccessToken({ prompt: '' });
+}
+
+async function fetchGCalEvents(silent = false) {
+  const token = getGCalToken();
+  if (!token) {
+    renderCalendarTab();
+    return;
+  }
+  const now = new Date();
+  const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate()).toISOString();
+  const next7 = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000).toISOString();
+  const url = `https://www.googleapis.com/calendar/v3/calendars/primary/events?timeMin=${encodeURIComponent(startOfDay)}&timeMax=${encodeURIComponent(next7)}&singleEvents=true&orderBy=startTime&maxResults=40`;
+
+  try {
+    const res = await fetch(url, {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    if (res.status === 401) {
+      sessionStorage.removeItem(GCAL_TOKEN_SESSION);
+      gcalEvents = [];
+      renderCalendarTab();
+      if (!silent) showToast('Phiên Google đã hết hạn — bấm Kết nối Google lại nhé!');
+      return;
+    }
+    const data = await res.json();
+    gcalEvents = Array.isArray(data.items) ? data.items : [];
+    renderCalendarTab();
+    if (!silent) showToast(`📅 Đã tải ${gcalEvents.length} sự kiện từ Google Calendar!`);
+  } catch (err) {
+    if (!silent) showToast(`⚠️ Lỗi tải Google Calendar: ${err.message}`);
+  }
+}
+
+async function createGCalEvent({ summary, date, startTime = '17:00', endTime = '18:00', allDay = false, description = '' }) {
+  const token = getGCalToken();
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Ho_Chi_Minh';
+
+  // Fallback to quick-add Google Calendar URL if not connected via OAuth yet
+  if (!token) {
+    const dClean = date.replace(/-/g, '');
+    let datesParam = `${dClean}/${dClean}`;
+    if (!allDay) {
+      datesParam = `${dClean}T${startTime.replace(':', '')}00/${dClean}T${endTime.replace(':', '')}00`;
+    }
+    const gUrl = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(summary)}&dates=${datesParam}&details=${encodeURIComponent(description)}`;
+    window.open(gUrl, '_blank', 'noopener,noreferrer');
+    showToast('📅 Đã mở Google Calendar tạo sự kiện (hoặc Kết nối Google để lưu trực tiếp 1 chạm!)');
+    return true;
+  }
+
+  let body;
+  if (allDay) {
+    const nextDay = new Date(date + 'T00:00:00');
+    nextDay.setDate(nextDay.getDate() + 1);
+    body = {
+      summary,
+      description,
+      start: { date },
+      end: { date: getDateKey(nextDay) }
+    };
+  } else {
+    body = {
+      summary,
+      description,
+      start: { dateTime: `${date}T${startTime}:00`, timeZone: tz },
+      end: { dateTime: `${date}T${endTime}:00`, timeZone: tz }
+    };
+  }
+
+  try {
+    const res = await fetch('https://www.googleapis.com/calendar/v3/calendars/primary/events', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(body)
+    });
+    if (!res.ok) {
+      const errData = await res.json().catch(() => ({}));
+      throw new Error(errData?.error?.message || `HTTP ${res.status}`);
+    }
+    showToast(`✅ Đã thêm "${summary}" lên Google Calendar!`);
+    await fetchGCalEvents(true);
+    return true;
+  } catch (err) {
+    showToast(`⚠️ Không tạo được sự kiện: ${err.message}`);
+    return false;
+  }
+}
+
+async function deleteGCalEvent(eventId) {
+  const token = getGCalToken();
+  if (!token || !eventId) return;
+  try {
+    const res = await fetch(`https://www.googleapis.com/calendar/v3/calendars/primary/events/${encodeURIComponent(eventId)}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    if (!res.ok && res.status !== 204) throw new Error(`HTTP ${res.status}`);
+    showToast('🗑 Đã xoá sự kiện khỏi Google Calendar!');
+    await fetchGCalEvents(true);
+  } catch (err) {
+    showToast(`⚠️ Lỗi xoá sự kiện: ${err.message}`);
   }
 }
 
@@ -1661,6 +1947,7 @@ function renderAll() {
   renderTimer();
   renderThoughts();
   renderFomoTab();
+  renderCalendarTab();
   renderJournalTab();
   renderProgressTab();
   renderCoachTab();
@@ -2077,6 +2364,61 @@ function initEvents() {
     }
   });
 
+  // Google Calendar Events
+  document.getElementById('btn-gcal-toggle-cfg').addEventListener('click', () => {
+    const box = document.getElementById('gcal-config-box');
+    box.dataset.userToggled = '1';
+    box.classList.toggle('hidden');
+  });
+
+  document.getElementById('btn-gcal-save-id').addEventListener('click', () => {
+    const id = document.getElementById('input-gcal-client-id').value.trim();
+    if (!id) {
+      localStorage.removeItem(GCAL_CLIENT_ID_STORAGE);
+      showToast('Đã xoá Google Client ID.');
+    } else {
+      localStorage.setItem(GCAL_CLIENT_ID_STORAGE, id);
+      const box = document.getElementById('gcal-config-box');
+      delete box.dataset.userToggled;
+      box.classList.add('hidden');
+      saveState();
+      showToast('✅ Đã lưu & đồng bộ Google Client ID! Bấm "🔗 Kết nối Google" nhé.');
+    }
+    renderCalendarTab();
+  });
+
+  document.getElementById('btn-gcal-connect').addEventListener('click', connectGoogleCalendar);
+  document.getElementById('btn-gcal-refresh').addEventListener('click', () => fetchGCalEvents(false));
+  document.getElementById('btn-gcal-signout').addEventListener('click', () => {
+    sessionStorage.removeItem(GCAL_TOKEN_SESSION);
+    gcalEvents = [];
+    renderCalendarTab();
+    showToast('Đã đăng xuất Google Calendar.');
+  });
+
+  document.getElementById('gcal-create-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const summary = document.getElementById('gcal-title').value.trim();
+    const date = document.getElementById('gcal-date').value;
+    const startTime = document.getElementById('gcal-start').value;
+    const endTime = document.getElementById('gcal-end').value;
+    const description = document.getElementById('gcal-desc').value.trim();
+    if (!summary || !date) return;
+    const ok = await createGCalEvent({ summary, date, startTime, endTime, description });
+    if (ok) {
+      document.getElementById('gcal-title').value = '';
+      document.getElementById('gcal-desc').value = '';
+    }
+  });
+
+  document.getElementById('btn-gcal-ask-coach').addEventListener('click', () => {
+    document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    document.querySelector('.nav-tab[data-tab="coach"]').classList.add('active');
+    document.getElementById('tab-coach').classList.add('active');
+    sendChatMessage('Dựa vào lịch Google Calendar hôm nay và các thói quen mình chưa làm, hãy sắp xếp giúp mình khung giờ tự học, chơi bóng chuyền/tập luyện và đi ngủ trước 23:00 thật hợp lý nhé!');
+  });
+
   // AI Journal Events
   document.querySelectorAll('#journal-mood-buttons .mood-btn').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -2104,6 +2446,7 @@ function initEvents() {
 initEvents();
 renderAll();
 syncSmart(true);
+if (getGCalToken()) fetchGCalEvents(true);
 
 // Register PWA Service Worker when served over HTTP/HTTPS
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {

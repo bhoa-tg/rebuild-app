@@ -14,6 +14,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css" />
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
   <div id="app-wallpaper" class="app-wallpaper"></div>
@@ -69,6 +70,9 @@
       </button>
       <button class="nav-tab" data-tab="fomo" role="tab" aria-selected="false">
         <span>💰</span> Tài chính
+      </button>
+      <button class="nav-tab" data-tab="calendar" role="tab" aria-selected="false">
+        <span>📅</span> Lịch
       </button>
       <button class="nav-tab" data-tab="journal" role="tab" aria-selected="false">
         <span>📖</span> Nhật ký
@@ -391,6 +395,75 @@
             </form>
 
             <div id="fomo-list" class="fomo-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: GOOGLE CALENDAR (2-WAY SYNC) -->
+      <section id="tab-calendar" class="tab-panel">
+        <div class="card">
+          <div class="card-header" style="margin-bottom: 10px;">
+            <div>
+              <h3>Google Calendar 2 chiều 📅</h3>
+              <p class="muted" id="gcal-status-text">Chưa kết nối Google Calendar</p>
+            </div>
+            <div class="btn-group">
+              <button type="button" id="btn-gcal-connect" class="btn btn-primary btn-sm">🔗 Kết nối Google</button>
+              <button type="button" id="btn-gcal-refresh" class="btn btn-ghost btn-sm hidden">🔄 Tải lại</button>
+              <button type="button" id="btn-gcal-toggle-cfg" class="btn btn-ghost btn-sm">⚙️ Cài đặt</button>
+            </div>
+          </div>
+
+          <div id="gcal-config-box" class="gcal-config-box">
+            <div class="sync-guide-box" style="margin-bottom: 10px;">
+              <strong>Cài đặt 1 lần (miễn phí trên Google Cloud Console):</strong>
+              <ol>
+                <li>Vào <a href="https://console.cloud.google.com/apis/library/calendar-json.googleapis.com" target="_blank" rel="noopener noreferrer" class="link-cyan">Google Cloud Console</a> (chọn project <code>my-rebuild-app</code>) → bấm <strong>Enable</strong> cho <em>Google Calendar API</em>.</li>
+                <li>Vào <strong>APIs &amp; Services → OAuth consent screen</strong> (chọn External, thêm Gmail của bạn vào <em>Test users</em>).</li>
+                <li>Vào <strong>Credentials → Create Credentials → OAuth client ID</strong> → chọn <strong>Web application</strong> → ở mục <em>Authorized JavaScript origins</em> thêm đúng link: <code>https://bhoa-tg.github.io</code>.</li>
+                <li>Copy <strong>Client ID</strong> (dạng <code>...apps.googleusercontent.com</code>) dán xuống dưới rồi bấm Lưu!</li>
+              </ol>
+            </div>
+            <div class="form-row">
+              <input type="text" id="input-gcal-client-id" class="input" placeholder="Dán Google OAuth Client ID (...apps.googleusercontent.com)" autocomplete="off" />
+              <button type="button" id="btn-gcal-save-id" class="btn btn-primary btn-sm">Lưu ID</button>
+              <button type="button" id="btn-gcal-signout" class="btn btn-ghost btn-sm hidden">Đăng xuất</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <!-- Upcoming Events List -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3>Lịch 7 ngày tới 🗓️</h3>
+                <p class="muted">Coach AI cũng đọc được lịch hôm nay để giúp bạn sắp xếp thời gian</p>
+              </div>
+              <button type="button" id="btn-gcal-ask-coach" class="btn btn-accent btn-sm">🤖 Nhờ Coach xếp lịch</button>
+            </div>
+            <div id="gcal-events-list" class="gcal-events-list"></div>
+          </div>
+
+          <!-- Quick Create Event -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3>Tạo sự kiện mới ➕</h3>
+                <p class="muted">Tự động lưu thẳng lên Google Calendar (đồng bộ về iPhone/iPad)</p>
+              </div>
+            </div>
+
+            <form id="gcal-create-form" class="stack-form" style="margin-bottom: 0;">
+              <input type="text" id="gcal-title" class="input" placeholder="Tên sự kiện (VD: Đánh bóng chuyền, Tự học ML...)" required />
+              <div class="form-row">
+                <input type="date" id="gcal-date" class="input" required />
+                <input type="time" id="gcal-start" class="input" value="17:00" required />
+                <input type="time" id="gcal-end" class="input" value="18:30" required />
+              </div>
+              <input type="text" id="gcal-desc" class="input" placeholder="Ghi chú / Địa điểm (tuỳ chọn)" />
+              <button type="submit" id="btn-gcal-submit" class="btn btn-primary">📅 Thêm vào Google Calendar</button>
+            </form>
           </div>
         </div>
       </section>
