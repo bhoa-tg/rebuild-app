@@ -70,6 +70,9 @@
       <button class="nav-tab" data-tab="fomo" role="tab" aria-selected="false">
         <span>💰</span> Chống FOMO
       </button>
+      <button class="nav-tab" data-tab="journal" role="tab" aria-selected="false">
+        <span>📖</span> Nhật ký
+      </button>
       <button class="nav-tab" data-tab="progress" role="tab" aria-selected="false">
         <span>📈</span> Tiến độ
       </button>
@@ -326,7 +329,56 @@
         </div>
       </section>
 
-      <!-- TAB 4: PROGRESS -->
+      <!-- TAB 4: AI JOURNAL -->
+      <section id="tab-journal" class="tab-panel">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3>Viết nhật ký hôm nay 📖</h3>
+              <p class="muted">Cứ kể tự nhiên mọi chuyện trong ngày — AI sẽ giúp bạn viết lại ngắn gọn, rõ ràng và lưu giữ lâu dài</p>
+            </div>
+            <input type="date" id="journal-date" class="input" style="max-width: 165px;" />
+          </div>
+
+          <div class="journal-toolbar">
+            <div class="mood-buttons" id="journal-mood-buttons">
+              <button type="button" class="mood-btn" data-jmood="😫" title="Mệt mỏi">😫</button>
+              <button type="button" class="mood-btn" data-jmood="😕" title="Hơi chùng">😕</button>
+              <button type="button" class="mood-btn active" data-jmood="🙂" title="Bình yên">🙂</button>
+              <button type="button" class="mood-btn" data-jmood="💪" title="Hào hứng">💪</button>
+              <button type="button" class="mood-btn" data-jmood="🔥" title="Tuyệt vời">🔥</button>
+            </div>
+
+            <select id="journal-style" class="input" style="max-width: 230px;">
+              <option value="concise">✨ Ngắn gọn & Rõ ràng</option>
+              <option value="warm">🌿 Nhẹ nhàng & Cảm xúc</option>
+              <option value="growth">🎯 Kỷ luật & Bài học</option>
+            </select>
+          </div>
+
+          <textarea id="journal-raw-input" class="textarea" rows="5" placeholder="Hôm nay bạn đã làm gì? Có điều gì thú vị, đáng nhớ hay suy nghĩ nào muốn giữ lại không? Cứ viết tự nhiên không cần trau chuốt..."></textarea>
+
+          <div class="journal-actions">
+            <button type="button" id="btn-journal-save-raw" class="btn btn-ghost btn-sm">💾 Lưu nguyên bản</button>
+            <button type="button" id="btn-journal-ai" class="btn btn-primary">✨ AI viết lại & Lưu</button>
+          </div>
+        </div>
+
+        <!-- Journal Archive -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3>Kho nhật ký đã lưu 🗂️</h3>
+              <p class="muted" id="journal-count-label">0 trang nhật ký • Tự động đồng bộ Cloud</p>
+            </div>
+            <input type="search" id="journal-search" class="input" placeholder="🔍 Tìm nhật ký..." style="max-width: 220px;" />
+          </div>
+
+          <div id="journal-list" class="journal-list"></div>
+        </div>
+      </section>
+
+      <!-- TAB 5: PROGRESS -->
       <section id="tab-progress" class="tab-panel">
         <div class="grid-2">
           <!-- 7-Day Discipline Chart -->

@@ -80,6 +80,7 @@ function loadState() {
         fomo: Array.isArray(parsed.fomo) ? parsed.fomo : [],
         expenses: Array.isArray(parsed.expenses) ? parsed.expenses : [],
         chatHistory: Array.isArray(parsed.chatHistory) ? parsed.chatHistory : [],
+        journals: Array.isArray(parsed.journals) ? parsed.journals : [],
         profile: { ...DEFAULT_PROFILE, ...(parsed.profile || {}) },
         updatedAt: parsed.updatedAt || 0
       };
@@ -94,6 +95,7 @@ function loadState() {
     fomo: [],
     expenses: [],
     chatHistory: [],
+    journals: [],
     profile: { ...DEFAULT_PROFILE },
     updatedAt: 0
   };
@@ -361,6 +363,7 @@ async function syncPull(silent = false) {
       fomo: Array.isArray(cloudData.fomo) ? cloudData.fomo : [],
       expenses: Array.isArray(cloudData.expenses) ? cloudData.expenses : [],
       chatHistory: Array.isArray(cloudData.chatHistory) ? cloudData.chatHistory : [],
+      journals: Array.isArray(cloudData.journals) ? cloudData.journals : [],
       profile: { ...DEFAULT_PROFILE, ...(cloudData.profile || {}) },
       updatedAt: cloudData.updatedAt || Date.now()
     };
@@ -398,6 +401,7 @@ async function syncSmart(silent = true) {
         fomo: Array.isArray(cloudData.fomo) ? cloudData.fomo : [],
         expenses: Array.isArray(cloudData.expenses) ? cloudData.expenses : [],
         chatHistory: Array.isArray(cloudData.chatHistory) ? cloudData.chatHistory : [],
+        journals: Array.isArray(cloudData.journals) ? cloudData.journals : [],
         profile: { ...DEFAULT_PROFILE, ...(cloudData.profile || {}) },
         updatedAt: cloudTime
       };
@@ -1175,6 +1179,198 @@ async function sendChatMessage(userText) {
 }
 
 /* ============================================================
+   AI JOURNAL (NHẬT KÝ THÔNG MINH)
+   ============================================================ */
+let selectedJournalMood = '🙂';
+let journalBusy = false;
+
+function renderJournalTab() {
+  const dateInput = document.getElementById('journal-date');
+  if (dateInput && !dateInput.value) {
+    dateInput.value = getDateKey();
+  }
+
+  const query = (document.getElementById('journal-search')?.value || '').trim().toLowerCase();
+  const listEl = document.getElementById('journal-list');
+  const countEl = document.getElementById('journal-count-label');
+  if (!listEl) return;
+
+  const all = Array.isArray(state.journals) ? state.journals : [];
+  countEl.textContent = `${all.length} trang nhật ký • Tự động đồng bộ Cloud`;
+
+  const filtered = all.filter(j => {
+    if (!query) return true;
+    return (
+      (j.title || '').toLowerCase().includes(query) ||
+      (j.content || '').toLowerCase().includes(query) ||
+      (j.raw || '').toLowerCase().includes(query) ||
+      (j.date || '').includes(query)
+    );
+  });
+
+  listEl.innerHTML = '';
+  if (!filtered.length) {
+    listEl.innerHTML = `<div class="empty-state">${query ? 'Không tìm thấy trang nhật ký nào khớp từ khoá.' : 'Chưa có trang nhật ký nào. Hãy kể lại ngày hôm nay ở khung phía trên nhé!'}</div>`;
+    return;
+  }
+
+  filtered.forEach(entry => {
+    const div = document.createElement('article');
+    div.className = 'journal-entry';
+    const hasRaw = entry.raw && entry.raw.trim() && entry.raw.trim() !== entry.content.trim();
+    div.innerHTML = `
+      <div class="journal-entry-head">
+        <div class="journal-entry-title">${escapeHtml(entry.mood || '📖')} ${escapeHtml(entry.title || 'Nhật ký ngày ' + entry.date)}</div>
+        <span class="journal-date-pill">${escapeHtml(entry.date)}</span>
+      </div>
+      <div class="journal-body">${formatSimpleMarkdown(entry.content || '')}</div>
+      ${hasRaw ? `<div class="journal-raw-box hidden"><strong>Bản bạn đã kể:</strong><br>${formatSimpleMarkdown(entry.raw)}</div>` : ''}
+      <div class="journal-entry-foot">
+        <div class="btn-group">
+          ${hasRaw ? '<button type="button" class="btn btn-ghost btn-sm btn-toggle-raw">👀 Xem bản gốc</button>' : ''}
+          <button type="button" class="btn btn-ghost btn-sm btn-edit-journal">✏️ Viết lại</button>
+        </div>
+        <button type="button" class="btn-delete-habit btn-del-journal" title="Xoá trang nhật ký">×</button>
+      </div>
+    `;
+
+    const toggleRawBtn = div.querySelector('.btn-toggle-raw');
+    if (toggleRawBtn) {
+      toggleRawBtn.addEventListener('click', () => {
+        const rawBox = div.querySelector('.journal-raw-box');
+        const hidden = rawBox.classList.toggle('hidden');
+        toggleRawBtn.textContent = hidden ? '👀 Xem bản gốc' : '🙈 Ẩn bản gốc';
+      });
+    }
+
+    div.querySelector('.btn-edit-journal').addEventListener('click', () => {
+      document.getElementById('journal-date').value = entry.date || getDateKey();
+      document.getElementById('journal-raw-input').value = entry.raw || entry.content || '';
+      document.getElementById('journal-raw-input').focus();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      showToast('Đã đưa nội dung lên khung viết để bạn chỉnh sửa!');
+    });
+
+    div.querySelector('.btn-del-journal').addEventListener('click', () => {
+      if (confirm(`Xoá nhật ký "${entry.title}"?`)) {
+        state.journals = state.journals.filter(j => j.id !== entry.id);
+        saveState();
+        renderJournalTab();
+      }
+    });
+
+    listEl.appendChild(div);
+  });
+}
+
+async function handleJournalSave(useAI) {
+  const rawInput = document.getElementById('journal-raw-input');
+  const rawText = rawInput.value.trim();
+  const dateVal = document.getElementById('journal-date').value || getDateKey();
+  const styleVal = document.getElementById('journal-style').value;
+
+  if (!rawText) {
+    showToast('Hãy kể vài dòng về ngày hôm nay trước nhé!');
+    rawInput.focus();
+    return;
+  }
+
+  if (!useAI) {
+    const firstLine = rawText.split('\n')[0].slice(0, 60);
+    state.journals.unshift({
+      id: 'j_' + Date.now(),
+      date: dateVal,
+      mood: selectedJournalMood,
+      title: firstLine || `Nhật ký ngày ${dateVal}`,
+      content: rawText,
+      raw: rawText,
+      createdAt: Date.now()
+    });
+    saveState();
+    rawInput.value = '';
+    renderJournalTab();
+    showToast('💾 Đã lưu nhật ký & đồng bộ Cloud!');
+    return;
+  }
+
+  const apiKey = (localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim();
+  if (!apiKey) {
+    showToast('Vui lòng nhập Gemini API Key ở tab 🤖 Coach AI trước khi dùng AI viết nhật ký!');
+    return;
+  }
+  if (journalBusy) return;
+
+  const btnAi = document.getElementById('btn-journal-ai');
+  journalBusy = true;
+  btnAi.disabled = true;
+  btnAi.textContent = '✨ AI đang viết nhật ký...';
+
+  const styleMap = {
+    concise: 'Ngắn gọn, mạch lạc, rõ ràng: gồm 1 tiêu đề ngắn và 3-4 gạch đầu dòng súc tích + 1 câu đúc kết điểm sáng của ngày.',
+    warm: 'Nhẹ nhàng, chân thật, giàu cảm xúc như một trang sổ tay đẹp và ấm áp, độ dài khoảng 4-6 câu gọn gàng.',
+    growth: 'Tập trung vào sự trưởng thành & kỷ luật: gồm 1 tiêu đề ngắn, điều làm tốt hôm nay, điều cần rút kinh nghiệm và 1 lời nhắn cho ngày mai.'
+  };
+
+  try {
+    const model = getSelectedModel();
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+    const prompt = `Hãy giúp người dùng viết lại nhật ký cho ngày ${dateVal} (tâm trạng: ${selectedJournalMood}) dựa trên những gì họ kể bên dưới.
+Yêu cầu:
+- Phong cách: ${styleMap[styleVal] || styleMap.concise}
+- Viết bằng ngôi thứ nhất ("Mình..." hoặc tự nhiên như người dùng tự viết), tiếng Việt tự nhiên, KHÔNG bịa thêm sự kiện không có thật.
+- Định dạng bắt buộc:
+  Dòng đầu tiên CHỈ ghi tiêu đề ngắn gọn (tối đa 10 từ, không ghi chữ "Tiêu đề:").
+  Từ dòng thứ hai trở đi ghi nội dung nhật ký.
+
+Những gì người dùng kể:
+"""
+${rawText}
+"""`;
+
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-goog-api-key': apiKey
+      },
+      body: JSON.stringify({
+        contents: [{ role: 'user', parts: [{ text: prompt }] }]
+      })
+    });
+
+    const data = await res.json();
+    if (!res.ok) throw new Error(data?.error?.message || `HTTP ${res.status}`);
+
+    const aiText = (data?.candidates?.[0]?.content?.parts?.map(p => p.text).join('') || '').trim();
+    if (!aiText) throw new Error('AI không trả về nội dung.');
+
+    const lines = aiText.split('\n').map(l => l.trim()).filter(Boolean);
+    const title = (lines[0] || `Nhật ký ngày ${dateVal}`).replace(/^#+\s*/, '').replace(/\*\*/g, '');
+    const body = lines.slice(1).join('\n') || aiText;
+
+    state.journals.unshift({
+      id: 'j_' + Date.now(),
+      date: dateVal,
+      mood: selectedJournalMood,
+      title,
+      content: body,
+      raw: rawText,
+      createdAt: Date.now()
+    });
+    saveState();
+    rawInput.value = '';
+    renderJournalTab();
+    showToast('✨ AI đã viết lại & lưu trang nhật ký vào Cloud!');
+  } catch (err) {
+    showToast(`⚠️ Lỗi AI viết nhật ký: ${err.message}`);
+  } finally {
+    journalBusy = false;
+    btnAi.disabled = false;
+    btnAi.textContent = '✨ AI viết lại & Lưu';
+  }
+}
+
+/* ============================================================
    UTILITIES & EVENTS
    ============================================================ */
 function escapeHtml(str) {
@@ -1192,6 +1388,7 @@ function renderAll() {
   renderTimer();
   renderThoughts();
   renderFomoTab();
+  renderJournalTab();
   renderProgressTab();
   renderCoachTab();
 }
@@ -1555,6 +1752,19 @@ function initEvents() {
       syncSmart(true);
     }
   });
+
+  // AI Journal Events
+  document.querySelectorAll('#journal-mood-buttons .mood-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#journal-mood-buttons .mood-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      selectedJournalMood = btn.dataset.jmood;
+    });
+  });
+
+  document.getElementById('btn-journal-save-raw').addEventListener('click', () => handleJournalSave(false));
+  document.getElementById('btn-journal-ai').addEventListener('click', () => handleJournalSave(true));
+  document.getElementById('journal-search').addEventListener('input', () => renderJournalTab());
 
   // Live countdown ticker for FOMO 48h items
   setInterval(() => {
