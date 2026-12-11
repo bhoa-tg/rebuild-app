@@ -762,6 +762,28 @@
     </div>
   </div>
 
+  <!-- Unified Custom Dialog Modal (Replaces ugly browser confirm/prompt) -->
+  <div id="app-dialog-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card dialog-card">
+      <div class="dialog-header">
+        <div id="dialog-icon" class="dialog-icon">✨</div>
+        <div>
+          <h3 id="dialog-title">Xác nhận</h3>
+          <p id="dialog-message" class="muted" style="margin-top: 3px;"></p>
+        </div>
+      </div>
+
+      <div id="dialog-input-wrap" class="hidden" style="margin: 14px 0 4px;">
+        <input type="text" id="dialog-input" class="input" autocomplete="off" />
+      </div>
+
+      <div class="dialog-actions">
+        <button type="button" id="dialog-btn-cancel" class="btn btn-ghost">Huỷ</button>
+        <button type="button" id="dialog-btn-ok" class="btn btn-primary">Xác nhận</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Notification -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 

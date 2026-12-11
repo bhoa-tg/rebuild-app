@@ -167,7 +167,91 @@ function showToast(msg) {
   el.textContent = msg;
   el.classList.add('show');
   clearTimeout(showToast._t);
-  showToast._t = setTimeout(() => el.classList.remove('show'), 2600);
+  showToast._t = setTimeout(() => el.classList.remove('show'), 2800);
+}
+
+/* ============================================================
+   UNIFIED CUSTOM DIALOG (Replaces browser confirm / prompt)
+   ============================================================ */
+function openAppDialog({
+  icon = '✨',
+  title = 'Xác nhận',
+  message = '',
+  okText = 'Xác nhận',
+  cancelText = 'Huỷ',
+  danger = false,
+  input = false,
+  inputType = 'text',
+  defaultValue = '',
+  placeholder = ''
+}) {
+  return new Promise((resolve) => {
+    const backdrop = document.getElementById('app-dialog-modal');
+    const iconEl = document.getElementById('dialog-icon');
+    const titleEl = document.getElementById('dialog-title');
+    const msgEl = document.getElementById('dialog-message');
+    const inputWrap = document.getElementById('dialog-input-wrap');
+    const inputEl = document.getElementById('dialog-input');
+    const okBtn = document.getElementById('dialog-btn-ok');
+    const cancelBtn = document.getElementById('dialog-btn-cancel');
+
+    iconEl.textContent = icon;
+    iconEl.classList.toggle('danger', danger);
+    titleEl.textContent = title;
+    msgEl.textContent = message;
+    okBtn.textContent = okText;
+    cancelBtn.textContent = cancelText;
+    okBtn.className = `btn ${danger ? 'btn-danger' : 'btn-primary'}`;
+
+    if (input) {
+      inputWrap.classList.remove('hidden');
+      inputEl.type = inputType;
+      inputEl.value = defaultValue;
+      inputEl.placeholder = placeholder;
+    } else {
+      inputWrap.classList.add('hidden');
+    }
+
+    backdrop.classList.remove('hidden');
+    if (input) {
+      setTimeout(() => { inputEl.focus(); inputEl.select(); }, 30);
+    } else {
+      setTimeout(() => okBtn.focus(), 30);
+    }
+
+    const cleanup = (result) => {
+      backdrop.classList.add('hidden');
+      okBtn.removeEventListener('click', onOk);
+      cancelBtn.removeEventListener('click', onCancel);
+      backdrop.removeEventListener('click', onBackdrop);
+      document.removeEventListener('keydown', onKey);
+      resolve(result);
+    };
+
+    const onOk = () => cleanup(input ? inputEl.value : true);
+    const onCancel = () => cleanup(input ? null : false);
+    const onBackdrop = (e) => { if (e.target === backdrop) onCancel(); };
+    const onKey = (e) => {
+      if (e.key === 'Escape') onCancel();
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        onOk();
+      }
+    };
+
+    okBtn.addEventListener('click', onOk);
+    cancelBtn.addEventListener('click', onCancel);
+    backdrop.addEventListener('click', onBackdrop);
+    document.addEventListener('keydown', onKey);
+  });
+}
+
+function uiConfirm(opts) {
+  return openAppDialog({ ...opts, input: false });
+}
+
+function uiPrompt(opts) {
+  return openAppDialog({ ...opts, input: true });
 }
 
 /* ============================================================
@@ -604,13 +688,21 @@ function renderTodayTab() {
         <button type="button" class="btn-delete-habit" title="Xoá thói quen" data-id="${habit.id}">×</button>
       </div>
     `;
-    div.addEventListener('click', (e) => {
+    div.addEventListener('click', async (e) => {
       if (e.target.closest('.btn-delete-habit')) {
         e.stopPropagation();
-        if (confirm(`Xoá thói quen "${habit.title}"?`)) {
+        const ok = await uiConfirm({
+          icon: '🗑️',
+          title: 'Xoá thói quen',
+          message: `Bạn có chắc muốn xoá thói quen "${habit.title}" không?`,
+          okText: 'Xoá',
+          danger: true
+        });
+        if (ok) {
           state.habits = state.habits.filter(h => h.id !== habit.id);
           saveState();
           renderAll();
+          showToast(`Đã xoá thói quen "${habit.title}".`);
         }
         return;
       }
@@ -1139,8 +1231,16 @@ function renderFomoTab() {
 
         const payPartBtn = div.querySelector('.btn-pay-part');
         if (payPartBtn) {
-          payPartBtn.addEventListener('click', () => {
-            const raw = prompt(`Nhập số tiền bạn vừa trả cho "${d.name}" (còn nợ ${formatVND(rem)}):`, String(Math.min(rem, 100000)));
+          payPartBtn.addEventListener('click', async () => {
+            const raw = await uiPrompt({
+              icon: '💸',
+              title: `Trả bớt "${d.name}"`,
+              message: `Số nợ còn lại là ${formatVND(rem)}. Nhập số tiền (VNĐ) bạn vừa trả:`,
+              okText: 'Ghi nhận',
+              inputType: 'number',
+              defaultValue: String(Math.min(rem, 100000)),
+              placeholder: 'Ví dụ: 100000'
+            });
             const amt = Number(raw);
             if (!amt || amt <= 0) return;
             const actual = Math.min(rem, amt);
@@ -1161,8 +1261,14 @@ function renderFomoTab() {
 
         const payAllBtn = div.querySelector('.btn-pay-all');
         if (payAllBtn) {
-          payAllBtn.addEventListener('click', () => {
-            if (!confirm(`Xác nhận đã trả hết ${formatVND(rem)} còn lại cho "${d.name}"?`)) return;
+          payAllBtn.addEventListener('click', async () => {
+            const ok = await uiConfirm({
+              icon: '🎉',
+              title: 'Xác nhận trả hết nợ',
+              message: `Xác nhận bạn đã trả hết ${formatVND(rem)} còn lại cho "${d.name}"?`,
+              okText: 'Đã trả hết!'
+            });
+            if (!ok) return;
             d.paid = total;
             state.expenses.unshift({
               id: Date.now().toString(),
@@ -1178,11 +1284,19 @@ function renderFomoTab() {
           });
         }
 
-        div.querySelector('.btn-del-debt').addEventListener('click', () => {
-          if (confirm(`Xoá khoản nợ "${d.name}"?`)) {
+        div.querySelector('.btn-del-debt').addEventListener('click', async () => {
+          const ok = await uiConfirm({
+            icon: '🗑️',
+            title: 'Xoá khoản nợ',
+            message: `Bạn có chắc muốn xoá khoản nợ "${d.name}" khỏi sổ không?`,
+            okText: 'Xoá',
+            danger: true
+          });
+          if (ok) {
             state.debts = state.debts.filter(item => item.id !== d.id);
             saveState();
             renderAll();
+            showToast(`Đã xoá khoản nợ "${d.name}".`);
           }
         });
 
@@ -1644,8 +1758,15 @@ function renderCalendarTab() {
         <button type="button" class="btn-delete-habit btn-del-gcal" title="Xoá sự kiện này khỏi Google Calendar">×</button>
       </div>
     `;
-    row.querySelector('.btn-del-gcal').addEventListener('click', () => {
-      if (confirm(`Xoá sự kiện "${ev.summary || 'này'}" khỏi Google Calendar?`)) {
+    row.querySelector('.btn-del-gcal').addEventListener('click', async () => {
+      const ok = await uiConfirm({
+        icon: '📅',
+        title: 'Xoá sự kiện Google Calendar',
+        message: `Xoá sự kiện "${ev.summary || 'này'}" khỏi Google Calendar của bạn?`,
+        okText: 'Xoá sự kiện',
+        danger: true
+      });
+      if (ok) {
         deleteGCalEvent(ev.id);
       }
     });
@@ -1859,11 +1980,19 @@ function renderJournalTab() {
       showToast('Đã đưa nội dung lên khung viết để bạn chỉnh sửa!');
     });
 
-    div.querySelector('.btn-del-journal').addEventListener('click', () => {
-      if (confirm(`Xoá nhật ký "${entry.title}"?`)) {
+    div.querySelector('.btn-del-journal').addEventListener('click', async () => {
+      const ok = await uiConfirm({
+        icon: '📖',
+        title: 'Xoá trang nhật ký',
+        message: `Bạn có chắc muốn xoá nhật ký "${entry.title}" không?`,
+        okText: 'Xoá',
+        danger: true
+      });
+      if (ok) {
         state.journals = state.journals.filter(j => j.id !== entry.id);
         saveState();
         renderJournalTab();
+        showToast('Đã xoá trang nhật ký.');
       }
     });
 
@@ -2300,12 +2429,20 @@ function initEvents() {
     sendChatMessage(text);
   });
 
-  document.getElementById('btn-clear-chat').addEventListener('click', () => {
+  document.getElementById('btn-clear-chat').addEventListener('click', async () => {
     if (!state.chatHistory.length) return;
-    if (confirm('Xoá toàn bộ lịch sử chat với Coach?')) {
+    const ok = await uiConfirm({
+      icon: '🤖',
+      title: 'Xoá lịch sử trò chuyện',
+      message: 'Bạn có chắc muốn xoá toàn bộ tin nhắn cũ với Coach AI không?',
+      okText: 'Xoá hết',
+      danger: true
+    });
+    if (ok) {
       state.chatHistory = [];
       saveState();
       renderCoachTab();
+      showToast('Đã làm mới cuộc trò chuyện với Coach.');
     }
   });
 

@@ -1744,23 +1744,74 @@ body.has-wallpaper .nav-tabs {
   font-size: 11px;
 }
 
+/* Unified Custom Dialog */
+.dialog-card {
+  max-width: 420px;
+  padding: 22px;
+}
+
+.dialog-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.dialog-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  display: grid;
+  place-items: center;
+  font-size: 20px;
+  flex-shrink: 0;
+}
+
+.dialog-icon.danger {
+  background: var(--rose-soft);
+  border-color: #fecdd3;
+}
+
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.btn-danger {
+  background: var(--rose);
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(244, 63, 94, 0.25);
+}
+
+.btn-danger:hover {
+  filter: brightness(0.94);
+}
+
 /* Toast */
 .toast {
   position: fixed;
-  bottom: 24px;
+  bottom: calc(22px + env(safe-area-inset-bottom));
   left: 50%;
   transform: translateX(-50%) translateY(20px);
-  background: #0f172a;
-  color: #ffffff;
-  padding: 10px 18px;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: var(--text);
+  border: 1px solid var(--accent-border);
+  padding: 11px 20px;
   border-radius: 999px;
   font-size: 13.5px;
   font-weight: 600;
   opacity: 0;
   pointer-events: none;
-  transition: all 0.25s ease;
-  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.25);
+  transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14);
   z-index: 300;
+  max-width: 92vw;
+  text-align: center;
 }
 
 .toast.show {
