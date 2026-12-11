@@ -59,7 +59,7 @@
       <p id="coach-message">Chào mừng đến với phiên bản mới của chính bạn. Bắt đầu từ 1 hành động nhỏ ngay hôm nay!</p>
     </div>
 
-    <!-- Navigation Tabs -->
+    <!-- Scalable Navigation Bar (Scrollable Pill Dock for future features) -->
     <nav class="nav-tabs" role="tablist">
       <button class="nav-tab active" data-tab="today" role="tab" aria-selected="true">
         <span>⚡</span> Hôm nay
@@ -68,7 +68,7 @@
         <span>🎯</span> Tập trung
       </button>
       <button class="nav-tab" data-tab="fomo" role="tab" aria-selected="false">
-        <span>💰</span> Chống FOMO
+        <span>💰</span> Tài chính
       </button>
       <button class="nav-tab" data-tab="journal" role="tab" aria-selected="false">
         <span>📖</span> Nhật ký
@@ -267,33 +267,115 @@
         </div>
       </section>
 
-      <!-- TAB 3: ANTI-FOMO & SPENDING -->
+      <!-- TAB 3: FINANCE HUB (CASHFLOW + DEBTS + ANTI-FOMO) -->
       <section id="tab-fomo" class="tab-panel">
-        <div class="fomo-stats-row">
+        <!-- 4 Finance Overview KPIs -->
+        <div class="finance-stats-grid">
           <div class="card stat-card">
-            <span class="muted">Tiền đã cứu khỏi FOMO</span>
+            <span class="muted">Số dư (Vào − Ra)</span>
+            <strong id="fin-balance-total" class="big-num text-cyan">0đ</strong>
+            <small id="fin-in-out-summary" class="muted">Vào: 0đ • Ra: 0đ</small>
+          </div>
+          <div class="card stat-card">
+            <span class="muted">Tổng nợ còn lại</span>
+            <strong id="fin-debt-total" class="big-num text-rose">0đ</strong>
+            <small id="fin-debt-count" class="muted">0 khoản chưa trả hết</small>
+          </div>
+          <div class="card stat-card">
+            <span class="muted">Tiền cứu khỏi FOMO</span>
             <strong id="fomo-saved-total" class="big-num text-emerald">0đ</strong>
-            <small id="fomo-wins-count" class="muted">0 lần chiến thắng cơn thèm mua</small>
+            <small id="fomo-wins-count" class="muted">0 lần thắng cơn thèm mua</small>
           </div>
           <div class="card stat-card">
-            <span class="muted">Đang cách ly 48h</span>
-            <strong id="fomo-locked-total" class="big-num text-amber">0đ</strong>
-            <small id="fomo-locked-count" class="muted">0 món đang chờ suy nghĩ lại</small>
-          </div>
-          <div class="card stat-card">
-            <span class="muted">Chi tiêu hôm nay</span>
-            <strong id="expense-today-total" class="big-num text-cyan">0đ</strong>
-            <small id="expense-week-total" class="muted">Tuần này: 0đ</small>
+            <span class="muted">Chi hôm nay / 7 ngày</span>
+            <strong id="expense-today-total" class="big-num text-amber">0đ</strong>
+            <small id="expense-week-total" class="muted">7 ngày: 0đ</small>
           </div>
         </div>
 
-        <div class="grid-2">
-          <!-- 48h FOMO Vault -->
+        <!-- Finance Sub-tabs -->
+        <div class="sub-tabs" id="finance-subtabs">
+          <button type="button" class="sub-tab active" data-subtab="debts">📋 Sổ Nợ (Shopee / Người)</button>
+          <button type="button" class="sub-tab" data-subtab="cashflow">💸 Tiền vào / Tiền ra</button>
+          <button type="button" class="sub-tab" data-subtab="fomo48">⏳ Chống FOMO 48h (<span id="fomo-locked-badge">0</span>)</button>
+        </div>
+
+        <!-- SUBTAB A: DEBTS -->
+        <div id="subtab-debts" class="sub-panel active">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3>Quản lý Nợ (Shopee, SPayLater, Nợ bạn bè...) 📋</h3>
+                <p class="muted">Ghi rõ từng khoản để trả dứt điểm từng cái một — nhìn thấy nợ giảm mỗi tuần sẽ rất nhẹ đầu!</p>
+              </div>
+            </div>
+
+            <form id="debt-form" class="stack-form">
+              <div class="form-row">
+                <input type="text" id="debt-name" class="input" placeholder="Tên khoản nợ (VD: SPayLater tháng 12, Nợ bạn Minh...)" required />
+                <input type="number" id="debt-amount" class="input input-price" placeholder="Số tiền (VNĐ)" min="1000" step="1000" required />
+              </div>
+              <div class="form-row">
+                <select id="debt-type" class="input">
+                  <option value="Shopee / SPayLater">🛒 Shopee / SPayLater</option>
+                  <option value="Nợ người thân / Bạn bè">🤝 Nợ người thân / Bạn bè</option>
+                  <option value="Trả góp / Thẻ">💳 Trả góp / Thẻ</option>
+                  <option value="Khoản khác">📦 Khoản khác</option>
+                </select>
+                <input type="date" id="debt-due" class="input" style="max-width: 170px;" title="Hạn trả (tuỳ chọn)" />
+                <button type="submit" class="btn btn-primary">+ Thêm nợ</button>
+              </div>
+            </form>
+
+            <div id="debt-list" class="debt-list"></div>
+          </div>
+        </div>
+
+        <!-- SUBTAB B: CASHFLOW (INCOME & EXPENSE) -->
+        <div id="subtab-cashflow" class="sub-panel">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3>Ghi Tiền vào / Tiền ra 💸</h3>
+                <p class="muted">Theo dõi dòng tiền thực tế mỗi ngày để luôn chủ động chi tiêu & trả nợ</p>
+              </div>
+            </div>
+
+            <form id="expense-form" class="stack-form">
+              <div class="form-row">
+                <select id="tx-type" class="input" style="max-width: 155px;">
+                  <option value="out">🔴 Tiền ra (Chi)</option>
+                  <option value="in">🟢 Tiền vào (Thu)</option>
+                </select>
+                <input type="text" id="expense-name" class="input" placeholder="Nội dung (VD: Ăn trưa, Bố mẹ gửi, Trả nợ...)" required />
+                <input type="number" id="expense-amount" class="input input-price" placeholder="Số tiền (VNĐ)" min="1000" step="1000" required />
+              </div>
+              <div class="form-row">
+                <select id="expense-category" class="input">
+                  <option value="Ăn uống">🍜 Ăn uống</option>
+                  <option value="Trả nợ">📋 Trả nợ</option>
+                  <option value="Thu nhập / Trợ cấp">💵 Thu nhập / Trợ cấp</option>
+                  <option value="Học tập">📚 Học tập</option>
+                  <option value="Thể thao">🏐 Thể thao / Sức khoẻ</option>
+                  <option value="Di chuyển">🛵 Di chuyển</option>
+                  <option value="Ăn vặt / Giải trí">🧋 Ăn vặt / Giải trí</option>
+                  <option value="Khác">📦 Khác</option>
+                </select>
+                <button type="submit" class="btn btn-primary">+ Ghi giao dịch</button>
+              </div>
+            </form>
+
+            <div id="expense-list" class="expense-list"></div>
+          </div>
+        </div>
+
+        <!-- SUBTAB C: ANTI-FOMO 48H -->
+        <div id="subtab-fomo48" class="sub-panel">
           <div class="card">
             <div class="card-header">
               <div>
                 <h3>Hộp cách ly 48 giờ ⏳</h3>
-                <p class="muted">Muốn mua gì ngoài kế hoạch? Bỏ vào đây đợi 48 tiếng!</p>
+                <p class="muted">Đang khoá: <strong id="fomo-locked-total">0đ</strong> (<span id="fomo-locked-count">0 món</span>) — Muốn mua gì ngoài kế hoạch? Khoá 48 tiếng trước!</p>
               </div>
             </div>
 
@@ -309,36 +391,6 @@
             </form>
 
             <div id="fomo-list" class="fomo-list"></div>
-          </div>
-
-          <!-- Daily Expense Tracker -->
-          <div class="card">
-            <div class="card-header">
-              <div>
-                <h3>Ghi nhanh chi tiêu 💸</h3>
-                <p class="muted">Nhìn rõ tiền đi đâu sẽ tự động hết tiêu hoang</p>
-              </div>
-            </div>
-
-            <form id="expense-form" class="stack-form">
-              <div class="form-row">
-                <input type="text" id="expense-name" class="input" placeholder="Chi cho việc gì?" required />
-                <input type="number" id="expense-amount" class="input input-price" placeholder="Số tiền (VNĐ)" min="1000" step="1000" required />
-              </div>
-              <div class="form-row">
-                <select id="expense-category" class="input">
-                  <option value="Ăn uống">🍜 Ăn uống</option>
-                  <option value="Học tập">📚 Học tập</option>
-                  <option value="Thể thao">🏐 Thể thao / Sức khoẻ</option>
-                  <option value="Di chuyển">🛵 Di chuyển</option>
-                  <option value="Ăn vặt / Giải trí">🧋 Ăn vặt / Giải trí</option>
-                  <option value="Khác">📦 Khác</option>
-                </select>
-                <button type="submit" class="btn btn-primary">+ Ghi chi</button>
-              </div>
-            </form>
-
-            <div id="expense-list" class="expense-list"></div>
           </div>
         </div>
       </section>

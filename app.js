@@ -79,6 +79,7 @@ function loadState() {
         thoughts: Array.isArray(parsed.thoughts) ? parsed.thoughts : [],
         fomo: Array.isArray(parsed.fomo) ? parsed.fomo : [],
         expenses: Array.isArray(parsed.expenses) ? parsed.expenses : [],
+        debts: Array.isArray(parsed.debts) ? parsed.debts : [],
         chatHistory: Array.isArray(parsed.chatHistory) ? parsed.chatHistory : [],
         journals: Array.isArray(parsed.journals) ? parsed.journals : [],
         profile: { ...DEFAULT_PROFILE, ...(parsed.profile || {}) },
@@ -94,6 +95,7 @@ function loadState() {
     thoughts: [],
     fomo: [],
     expenses: [],
+    debts: [],
     chatHistory: [],
     journals: [],
     profile: { ...DEFAULT_PROFILE },
@@ -380,6 +382,7 @@ async function syncPull(silent = false) {
       thoughts: Array.isArray(cloudData.thoughts) ? cloudData.thoughts : [],
       fomo: Array.isArray(cloudData.fomo) ? cloudData.fomo : [],
       expenses: Array.isArray(cloudData.expenses) ? cloudData.expenses : [],
+      debts: Array.isArray(cloudData.debts) ? cloudData.debts : [],
       chatHistory: Array.isArray(cloudData.chatHistory) ? cloudData.chatHistory : [],
       journals: Array.isArray(cloudData.journals) ? cloudData.journals : [],
       profile: { ...DEFAULT_PROFILE, ...(cloudData.profile || {}) },
@@ -419,6 +422,7 @@ async function syncSmart(silent = true) {
         thoughts: Array.isArray(cloudData.thoughts) ? cloudData.thoughts : [],
         fomo: Array.isArray(cloudData.fomo) ? cloudData.fomo : [],
         expenses: Array.isArray(cloudData.expenses) ? cloudData.expenses : [],
+        debts: Array.isArray(cloudData.debts) ? cloudData.debts : [],
         chatHistory: Array.isArray(cloudData.chatHistory) ? cloudData.chatHistory : [],
         journals: Array.isArray(cloudData.journals) ? cloudData.journals : [],
         profile: { ...DEFAULT_PROFILE, ...(cloudData.profile || {}) },
@@ -558,7 +562,7 @@ function renderTodayTab() {
   document.getElementById('today-done-count').textContent = `${doneCount}/${total}`;
   document.getElementById('today-focus-mins').textContent = `${log.focusMinutes || 0} phút`;
   const todaySpent = state.expenses
-    .filter(e => e.date === todayKey)
+    .filter(e => e.date === todayKey && (e.type || 'out') === 'out')
     .reduce((sum, e) => sum + Number(e.amount || 0), 0);
   document.getElementById('today-spent').textContent = formatVND(todaySpent);
 
@@ -978,21 +982,146 @@ function renderFomoTab() {
   const lockedTotal = lockedItems.reduce((s, i) => s + Number(i.price || 0), 0);
 
   document.getElementById('fomo-saved-total').textContent = formatVND(savedTotal);
-  document.getElementById('fomo-wins-count').textContent = `${savedItems.length} lần chiến thắng cơn thèm mua`;
+  document.getElementById('fomo-wins-count').textContent = `${savedItems.length} lần thắng cơn thèm mua`;
   document.getElementById('fomo-locked-total').textContent = formatVND(lockedTotal);
-  document.getElementById('fomo-locked-count').textContent = `${lockedItems.length} món đang chờ suy nghĩ lại`;
+  document.getElementById('fomo-locked-count').textContent = `${lockedItems.length} món`;
+  const lockedBadge = document.getElementById('fomo-locked-badge');
+  if (lockedBadge) lockedBadge.textContent = lockedItems.length;
+
+  // Cashflow KPIs (Income vs Expense)
+  const totalIn = state.expenses
+    .filter(e => e.type === 'in')
+    .reduce((s, e) => s + Number(e.amount || 0), 0);
+  const totalOut = state.expenses
+    .filter(e => (e.type || 'out') === 'out')
+    .reduce((s, e) => s + Number(e.amount || 0), 0);
+  const balance = totalIn - totalOut;
+  const balEl = document.getElementById('fin-balance-total');
+  if (balEl) {
+    balEl.textContent = (balance < 0 ? '-' : '') + formatVND(Math.abs(balance));
+    balEl.className = `big-num ${balance < 0 ? 'text-rose' : 'text-cyan'}`;
+  }
+  const inOutEl = document.getElementById('fin-in-out-summary');
+  if (inOutEl) inOutEl.textContent = `Vào: ${formatVND(totalIn)} • Ra: ${formatVND(totalOut)}`;
 
   const todayKey = getDateKey();
   const last7Keys = new Set(Array.from({ length: 7 }, (_, i) => getPastDateKey(i)));
   const todayExp = state.expenses
-    .filter(e => e.date === todayKey)
+    .filter(e => e.date === todayKey && (e.type || 'out') === 'out')
     .reduce((s, e) => s + Number(e.amount || 0), 0);
   const weekExp = state.expenses
-    .filter(e => last7Keys.has(e.date))
+    .filter(e => last7Keys.has(e.date) && (e.type || 'out') === 'out')
     .reduce((s, e) => s + Number(e.amount || 0), 0);
 
   document.getElementById('expense-today-total').textContent = formatVND(todayExp);
-  document.getElementById('expense-week-total').textContent = `7 ngày qua: ${formatVND(weekExp)}`;
+  document.getElementById('expense-week-total').textContent = `7 ngày: ${formatVND(weekExp)}`;
+
+  // Debts KPIs & List
+  const debts = Array.isArray(state.debts) ? state.debts : [];
+  const unpaidDebts = debts.filter(d => Number(d.total || 0) - Number(d.paid || 0) > 0);
+  const totalDebtRem = unpaidDebts.reduce((s, d) => s + Math.max(0, Number(d.total || 0) - Number(d.paid || 0)), 0);
+
+  const debtTotalEl = document.getElementById('fin-debt-total');
+  if (debtTotalEl) debtTotalEl.textContent = formatVND(totalDebtRem);
+  const debtCountEl = document.getElementById('fin-debt-count');
+  if (debtCountEl) debtCountEl.textContent = `${unpaidDebts.length} khoản chưa trả hết`;
+
+  const debtList = document.getElementById('debt-list');
+  if (debtList) {
+    debtList.innerHTML = '';
+    if (!debts.length) {
+      debtList.innerHTML = '<div class="empty-state">Chưa có khoản nợ nào. Nếu có nợ Shopee/bạn bè, thêm vào đây để lên kế hoạch trả dứt điểm nhé!</div>';
+    } else {
+      const sorted = [...debts].sort((a, b) => {
+        const remA = Math.max(0, Number(a.total) - Number(a.paid || 0));
+        const remB = Math.max(0, Number(b.total) - Number(b.paid || 0));
+        if ((remA === 0) !== (remB === 0)) return remA === 0 ? 1 : -1;
+        return (a.due || '9999').localeCompare(b.due || '9999');
+      });
+
+      sorted.forEach(d => {
+        const total = Number(d.total || 0);
+        const paid = Math.min(total, Number(d.paid || 0));
+        const rem = Math.max(0, total - paid);
+        const pct = total > 0 ? Math.round((paid / total) * 100) : 100;
+        const isPaid = rem === 0;
+
+        const div = document.createElement('div');
+        div.className = `debt-item ${isPaid ? 'paid' : ''}`;
+        div.innerHTML = `
+          <div class="debt-top">
+            <div>
+              <strong>${escapeHtml(d.name)}</strong>
+              <div class="muted small">${escapeHtml(d.type || 'Khoản nợ')}${d.due ? ` • Hạn: ${escapeHtml(d.due)}` : ''}</div>
+            </div>
+            <span class="debt-remaining">${isPaid ? '✅ Đã trả hết' : 'Còn ' + formatVND(rem)}</span>
+          </div>
+          <div class="debt-progress-track">
+            <div class="debt-progress-fill" style="width: ${pct}%"></div>
+          </div>
+          <div class="debt-foot">
+            <span class="muted small">Đã trả ${formatVND(paid)} / ${formatVND(total)} (${pct}%)</span>
+            <div class="btn-group">
+              ${!isPaid ? '<button type="button" class="btn btn-accent btn-sm btn-pay-part">💸 Trả bớt</button>' : ''}
+              ${!isPaid ? '<button type="button" class="btn btn-primary btn-sm btn-pay-all">✅ Trả hết</button>' : ''}
+              <button type="button" class="btn-delete-habit btn-del-debt" title="Xoá khoản nợ">×</button>
+            </div>
+          </div>
+        `;
+
+        const payPartBtn = div.querySelector('.btn-pay-part');
+        if (payPartBtn) {
+          payPartBtn.addEventListener('click', () => {
+            const raw = prompt(`Nhập số tiền bạn vừa trả cho "${d.name}" (còn nợ ${formatVND(rem)}):`, String(Math.min(rem, 100000)));
+            const amt = Number(raw);
+            if (!amt || amt <= 0) return;
+            const actual = Math.min(rem, amt);
+            d.paid = paid + actual;
+            state.expenses.unshift({
+              id: Date.now().toString(),
+              type: 'out',
+              name: `Trả nợ: ${d.name}`,
+              amount: actual,
+              category: 'Trả nợ',
+              date: getDateKey()
+            });
+            saveState();
+            showToast(`💪 Tuyệt vời! Đã trả ${formatVND(actual)} cho "${d.name}"`);
+            renderAll();
+          });
+        }
+
+        const payAllBtn = div.querySelector('.btn-pay-all');
+        if (payAllBtn) {
+          payAllBtn.addEventListener('click', () => {
+            if (!confirm(`Xác nhận đã trả hết ${formatVND(rem)} còn lại cho "${d.name}"?`)) return;
+            d.paid = total;
+            state.expenses.unshift({
+              id: Date.now().toString(),
+              type: 'out',
+              name: `Trả dứt điểm: ${d.name}`,
+              amount: rem,
+              category: 'Trả nợ',
+              date: getDateKey()
+            });
+            saveState();
+            showToast(`🎉 Chúc mừng! Bạn đã xoá sạch nợ "${d.name}"!`);
+            renderAll();
+          });
+        }
+
+        div.querySelector('.btn-del-debt').addEventListener('click', () => {
+          if (confirm(`Xoá khoản nợ "${d.name}"?`)) {
+            state.debts = state.debts.filter(item => item.id !== d.id);
+            saveState();
+            renderAll();
+          }
+        });
+
+        debtList.appendChild(div);
+      });
+    }
+  }
 
   // FOMO list
   const fomoList = document.getElementById('fomo-list');
@@ -1033,6 +1162,7 @@ function renderFomoTab() {
           item.status = 'bought';
           state.expenses.unshift({
             id: Date.now().toString(),
+            type: 'out',
             name: item.name,
             amount: item.price,
             category: 'Khác',
@@ -1047,23 +1177,24 @@ function renderFomoTab() {
     });
   }
 
-  // Expenses list (latest 20)
+  // Cashflow list (latest 30)
   const expList = document.getElementById('expense-list');
   expList.innerHTML = '';
-  const recentExp = state.expenses.slice(0, 20);
+  const recentExp = state.expenses.slice(0, 30);
   if (!recentExp.length) {
-    expList.innerHTML = '<div class="empty-state">Chưa ghi khoản chi nào.</div>';
+    expList.innerHTML = '<div class="empty-state">Chưa ghi giao dịch tiền vào / tiền ra nào.</div>';
   } else {
     recentExp.forEach(exp => {
+      const isIn = exp.type === 'in';
       const div = document.createElement('div');
       div.className = 'expense-item';
       div.innerHTML = `
         <div>
-          <strong>${escapeHtml(exp.name)}</strong>
+          <strong>${isIn ? '🟢 ' : '🔴 '}${escapeHtml(exp.name)}</strong>
           <div class="muted small">${escapeHtml(exp.category)} • ${exp.date}</div>
         </div>
         <div class="btn-group" style="align-items:center">
-          <span class="expense-amount">-${formatVND(exp.amount)}</span>
+          <span class="${isIn ? 'income-amount' : 'expense-amount'}">${isIn ? '+' : '-'}${formatVND(exp.amount)}</span>
           <button class="btn-delete-habit" title="Xoá">×</button>
         </div>
       `;
@@ -1179,8 +1310,10 @@ Phong cách giao tiếp:
     .filter(i => i.status === 'skipped')
     .reduce((s, i) => s + Number(i.price || 0), 0);
   const todaySpent = state.expenses
-    .filter(e => e.date === todayKey)
+    .filter(e => e.date === todayKey && (e.type || 'out') === 'out')
     .reduce((s, e) => s + Number(e.amount || 0), 0);
+  const totalDebtRem = (state.debts || [])
+    .reduce((s, d) => s + Math.max(0, Number(d.total || 0) - Number(d.paid || 0)), 0);
 
   return `${base}
 
@@ -1189,7 +1322,7 @@ DỮ LIỆU THỰC TẾ HÔM NAY (${todayKey}, hiện tại ${nowStr}):
 - Đã hoàn thành: ${doneHabits.length ? doneHabits.join(', ') : 'Chưa có'}
 - Chưa hoàn thành: ${todoHabits.length ? todoHabits.join(', ') : 'Đã xong hết!'}
 - Tập trung hôm nay: ${log.focusMinutes || 0} phút (${log.focusSessions || 0} phiên Pomodoro)
-- Chi tiêu hôm nay: ${formatVND(todaySpent)} | Tiền đã cứu khỏi FOMO: ${formatVND(fomoSaved)}
+- Chi tiêu hôm nay: ${formatVND(todaySpent)} | Tổng nợ còn lại: ${formatVND(totalDebtRem)} | Tiền đã cứu khỏi FOMO: ${formatVND(fomoSaved)}
 - Đang cách ly 48h FOMO: ${fomoWaiting.length ? fomoWaiting.join(', ') : 'Không có'}
 - Mức năng lượng (1-5): ${log.mood || 'Chưa chọn'} | Ghi chú: ${log.note || '(Trống)'}`;
 }
@@ -1665,15 +1798,51 @@ function initEvents() {
     renderAll();
   });
 
-  // Expense Form
+  // Finance Sub-tabs
+  document.querySelectorAll('#finance-subtabs .sub-tab').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#finance-subtabs .sub-tab').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('#tab-fomo .sub-panel').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById(`subtab-${btn.dataset.subtab}`).classList.add('active');
+    });
+  });
+
+  // Debt Form
+  document.getElementById('debt-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const name = document.getElementById('debt-name').value.trim();
+    const total = Number(document.getElementById('debt-amount').value);
+    const type = document.getElementById('debt-type').value;
+    const due = document.getElementById('debt-due').value;
+    if (!name || !total) return;
+    if (!Array.isArray(state.debts)) state.debts = [];
+    state.debts.unshift({
+      id: 'd_' + Date.now(),
+      name,
+      total,
+      paid: 0,
+      type,
+      due,
+      createdAt: Date.now()
+    });
+    saveState();
+    e.target.reset();
+    showToast(`📋 Đã thêm khoản nợ "${name}" (${formatVND(total)})`);
+    renderAll();
+  });
+
+  // Cashflow (Income / Expense) Form
   document.getElementById('expense-form').addEventListener('submit', (e) => {
     e.preventDefault();
+    const type = document.getElementById('tx-type').value || 'out';
     const name = document.getElementById('expense-name').value.trim();
     const amount = Number(document.getElementById('expense-amount').value);
     const category = document.getElementById('expense-category').value;
     if (!name || !amount) return;
     state.expenses.unshift({
       id: Date.now().toString(),
+      type,
       name,
       amount,
       category,
@@ -1681,7 +1850,7 @@ function initEvents() {
     });
     saveState();
     e.target.reset();
-    showToast(`Đã ghi chi ${formatVND(amount)}`);
+    showToast(type === 'in' ? `🟢 Đã ghi tiền vào +${formatVND(amount)}` : `🔴 Đã ghi tiền ra -${formatVND(amount)}`);
     renderAll();
   });
 
