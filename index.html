@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
+  <div id="app-wallpaper" class="app-wallpaper"></div>
   <div class="app-shell">
     <!-- Top Header -->
     <header class="topbar">
@@ -465,14 +466,19 @@
       <form id="profile-form" class="stack-form" style="margin-bottom: 0;">
         <div class="profile-upload-row">
           <label class="upload-tile">
-            <span>🖼️ Chọn ảnh đại diện</span>
-            <small class="muted">Tự động tối ưu nhẹ máy</small>
+            <span>🖼️ Ảnh đại diện</span>
+            <small class="muted">Avatar tròn/vuông</small>
             <input type="file" id="input-avatar-file" accept="image/*" hidden />
           </label>
           <label class="upload-tile">
-            <span>🌄 Chọn ảnh bìa (Cover)</span>
-            <small class="muted">Ảnh bóng chuyền, cảnh đẹp...</small>
+            <span>🌄 Ảnh bìa (Cover)</span>
+            <small class="muted">Khung đầu trang</small>
             <input type="file" id="input-cover-file" accept="image/*" hidden />
+          </label>
+          <label class="upload-tile upload-tile-wide">
+            <span>🎨 Ảnh nền toàn ứng dụng (Wallpaper cho iPad / iPhone / PC)</span>
+            <small class="muted">Tự động làm mờ kính (Glassmorphism) để chữ luôn rõ nét</small>
+            <input type="file" id="input-wallpaper-file" accept="image/*" hidden />
           </label>
         </div>
 

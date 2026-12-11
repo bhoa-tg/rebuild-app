@@ -64,7 +64,8 @@ const DEFAULT_PROFILE = {
   mantra: 'Kỷ luật tạo nên tự do — Chỉn chu, tự tin, tập trung mỗi ngày.',
   theme: 'emerald',
   avatar: '',
-  cover: ''
+  cover: '',
+  wallpaper: ''
 };
 
 function loadState() {
@@ -214,6 +215,20 @@ function renderProfile() {
     coverEl.style.backgroundImage = `url(${p.cover})`;
   } else {
     coverEl.style.backgroundImage = '';
+  }
+
+  // Full-app Wallpaper (iPad / iPhone / PC)
+  const wpEl = document.getElementById('app-wallpaper');
+  if (wpEl) {
+    if (p.wallpaper) {
+      wpEl.style.backgroundImage = `url(${p.wallpaper})`;
+      wpEl.classList.add('active');
+      document.body.classList.add('has-wallpaper');
+    } else {
+      wpEl.style.backgroundImage = '';
+      wpEl.classList.remove('active');
+      document.body.classList.remove('has-wallpaper');
+    }
   }
 }
 
@@ -1470,12 +1485,27 @@ function initEvents() {
     showToast('✅ Đã lưu hồ sơ cá nhân!');
   });
 
+  document.getElementById('input-wallpaper-file').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    try {
+      state.profile.wallpaper = await compressImage(file, 1440, 1440, 0.78);
+      saveState();
+      renderProfile();
+      showToast('🎨 Đã cập nhật ảnh nền toàn ứng dụng!');
+    } catch {
+      showToast('Không đọc được file ảnh này.');
+    }
+    e.target.value = '';
+  });
+
   document.getElementById('btn-reset-photos').addEventListener('click', () => {
     state.profile.avatar = '';
     state.profile.cover = '';
+    state.profile.wallpaper = '';
     saveState();
     renderProfile();
-    showToast('Đã xoá ảnh đại diện và ảnh bìa.');
+    showToast('Đã xoá ảnh đại diện, ảnh bìa và ảnh nền.');
   });
 
   // Cloud Sync Modal Events

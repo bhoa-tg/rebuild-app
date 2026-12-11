@@ -74,6 +74,55 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* Custom Full-App Wallpaper (iOS/iPadOS safe fixed layer) */
+.app-wallpaper {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+
+.app-wallpaper.active {
+  opacity: 1;
+}
+
+.app-wallpaper.active::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(246, 248, 251, 0.38);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+}
+
+body.has-wallpaper {
+  background: transparent;
+}
+
+body.has-wallpaper .card,
+body.has-wallpaper .profile-hero-card,
+body.has-wallpaper .coach-banner,
+body.has-wallpaper .stat-pill {
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+body.has-wallpaper .nav-tabs {
+  background: rgba(237, 242, 247, 0.78);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.upload-tile-wide {
+  grid-column: 1 / -1;
+}
+
 .app-shell {
   max-width: 920px;
   margin: 0 auto;
