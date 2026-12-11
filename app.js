@@ -324,10 +324,17 @@ async function syncPush(silent = false) {
   }
   setSyncBadge('syncing', 'Đang đẩy...');
   try {
+    const payload = {
+      ...state,
+      _syncPrefs: {
+        geminiKey: localStorage.getItem(GEMINI_KEY_STORAGE) || '',
+        geminiModel: getSelectedModel()
+      }
+    };
     const res = await fetch(endpoint, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(state)
+      body: JSON.stringify(payload)
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     setSyncBadge('synced', 'Đã đồng bộ');
@@ -337,6 +344,17 @@ async function syncPush(silent = false) {
     setSyncBadge('error', 'Lỗi Sync');
     if (!silent) showToast(`⚠️ Lỗi đồng bộ Cloud: ${err.message}`);
     return false;
+  }
+}
+
+function applySyncedPrefs(cloudData) {
+  const prefs = cloudData?._syncPrefs;
+  if (!prefs) return;
+  if (prefs.geminiKey && !localStorage.getItem(GEMINI_KEY_STORAGE)) {
+    localStorage.setItem(GEMINI_KEY_STORAGE, prefs.geminiKey);
+  }
+  if (prefs.geminiModel) {
+    localStorage.setItem(GEMINI_MODEL_STORAGE, prefs.geminiModel);
   }
 }
 
@@ -367,6 +385,7 @@ async function syncPull(silent = false) {
       profile: { ...DEFAULT_PROFILE, ...(cloudData.profile || {}) },
       updatedAt: cloudData.updatedAt || Date.now()
     };
+    applySyncedPrefs(cloudData);
     saveState(true);
     renderAll();
     setSyncBadge('synced', 'Đã đồng bộ');
@@ -1584,7 +1603,8 @@ function initEvents() {
       const box = document.getElementById('coach-key-box');
       delete box.dataset.userToggled;
       box.classList.add('hidden');
-      showToast('✅ Đã lưu Gemini API Key! Bắt đầu chat với Coach thôi.');
+      saveState();
+      showToast('✅ Đã lưu & đồng bộ Gemini API Key! Bắt đầu chat với Coach thôi.');
     }
     renderCoachTab();
   });
