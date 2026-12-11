@@ -726,8 +726,7 @@ body.has-wallpaper .nav-tabs {
 }
 
 .habit-info small {
-  color: var(--muted);
-  font-size: 12px;
+  display: none;
 }
 
 .habit-right {

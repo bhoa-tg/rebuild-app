@@ -48,8 +48,8 @@
           <span class="pill-icon">☁️</span>
           <span id="header-sync-label">Cloud Sync</span>
         </button>
-        <button id="btn-open-profile" class="btn btn-ghost btn-sm" title="Cá nhân hoá giao diện & hồ sơ">
-          ✨ Cá nhân hoá
+        <button id="btn-open-profile" class="btn btn-ghost btn-sm" title="Cá nhân hoá">
+          ✨ Hồ sơ
         </button>
       </div>
     </header>
@@ -57,7 +57,7 @@
     <!-- Coach Dynamic Banner -->
     <div id="coach-banner" class="coach-banner">
       <div class="coach-dot"></div>
-      <p id="coach-message">Chào mừng đến với phiên bản mới của chính bạn. Bắt đầu từ 1 hành động nhỏ ngay hôm nay!</p>
+      <p id="coach-message">Bắt đầu từ 1 việc nhỏ ngay hôm nay.</p>
     </div>
 
     <!-- Scalable Navigation Bar (Scrollable Pill Dock for future features) -->
@@ -127,8 +127,8 @@
               </div>
 
               <div class="today-summary">
-                <h3 id="today-status-title">Sẵn sàng chinh phục ngày mới!</h3>
-                <p id="today-status-sub">Hoàn thành các thói quen cốt lõi để giữ chuỗi kỷ luật.</p>
+                <h3 id="today-status-title">Ngày mới</h3>
+                <p id="today-status-sub" class="hidden"></p>
                 <div class="mini-metrics">
                   <div class="mini-metric">
                     <span class="label">Hoàn thành</span>
@@ -151,11 +151,8 @@
         <!-- Core Habits Checklist -->
         <div class="card">
           <div class="card-header">
-            <div>
-              <h3>Thói quen cốt lõi hôm nay</h3>
-              <p class="muted">Tick ngay khi hoàn thành hoặc giữ vững trong ngày</p>
-            </div>
-            <button id="btn-add-habit" class="btn btn-ghost btn-sm">+ Thêm mục</button>
+            <h3>Thói quen hôm nay</h3>
+            <button id="btn-add-habit" class="btn btn-ghost btn-sm">+ Thêm</button>
           </div>
 
           <div id="habits-list" class="habits-list"></div>
@@ -163,8 +160,8 @@
           <!-- Add Habit Inline Form (Hidden by default) -->
           <form id="add-habit-form" class="inline-form hidden">
             <input type="text" id="new-habit-emoji" class="input input-emoji" placeholder="⭐" maxlength="4" value="⭐" />
-            <input type="text" id="new-habit-title" class="input" placeholder="Tên thói quen mới..." required />
-            <input type="text" id="new-habit-desc" class="input" placeholder="Ghi chú ngắn (tuỳ chọn)" />
+            <input type="text" id="new-habit-title" class="input" placeholder="Tên thói quen..." required />
+            <input type="text" id="new-habit-desc" class="input hidden" placeholder="" />
             <button type="submit" class="btn btn-primary btn-sm">Lưu</button>
             <button type="button" id="btn-cancel-habit" class="btn btn-ghost btn-sm">Huỷ</button>
           </form>
@@ -173,25 +170,22 @@
         <!-- Evening Check-in & Coach Export -->
         <div class="card">
           <div class="card-header">
-            <div>
-              <h3>Check-in cuối ngày (30 giây)</h3>
-              <p class="muted">Ghi lại cảm nhận & copy 1 chạm để gửi Coach đánh giá</p>
-            </div>
-            <button id="btn-copy-coach" class="btn btn-accent btn-sm">📋 Copy gửi Coach</button>
+            <h3>Ghi chú cuối ngày</h3>
+            <button id="btn-copy-coach" class="btn btn-accent btn-sm">📋 Copy</button>
           </div>
 
           <div class="mood-selector">
-            <span class="mood-label">Năng lượng hôm nay:</span>
+            <span class="mood-label">Năng lượng</span>
             <div class="mood-buttons" id="mood-buttons">
-              <button type="button" class="mood-btn" data-mood="1" title="Kiệt sức / Tệ">😫</button>
-              <button type="button" class="mood-btn" data-mood="2" title="Hơi uể oải">😕</button>
+              <button type="button" class="mood-btn" data-mood="1" title="Mệt">😫</button>
+              <button type="button" class="mood-btn" data-mood="2" title="Hơi chùng">😕</button>
               <button type="button" class="mood-btn" data-mood="3" title="Ổn">🙂</button>
-              <button type="button" class="mood-btn" data-mood="4" title="Tốt / Tập trung">💪</button>
-              <button type="button" class="mood-btn" data-mood="5" title="Đỉnh cao kỷ luật">🔥</button>
+              <button type="button" class="mood-btn" data-mood="4" title="Tốt">💪</button>
+              <button type="button" class="mood-btn" data-mood="5" title="Rất tốt">🔥</button>
             </div>
           </div>
 
-          <textarea id="daily-note" class="textarea" rows="3" placeholder="Hôm nay bạn tự hào về điều gì? Có lúc nào suýt sa ngã không và bạn đã xử lý thế nào?"></textarea>
+          <textarea id="daily-note" class="textarea" rows="2" placeholder="Ghi nhanh vài dòng..."></textarea>
         </div>
       </section>
 
@@ -201,15 +195,12 @@
           <!-- Pomodoro Timer -->
           <div class="card focus-card">
             <div class="card-header">
-              <div>
-                <h3>Chế độ Tập trung</h3>
-                <p class="muted">Để điện thoại xa tầm tay trong suốt phiên học</p>
-              </div>
+              <h3>Tập trung</h3>
               <span id="focus-mode-badge" class="badge badge-cyan">Đang học</span>
             </div>
 
             <div class="preset-pills">
-              <button class="preset-btn active" data-work="40" data-break="10">40 / 10 (Khuyên dùng)</button>
+              <button class="preset-btn active" data-work="40" data-break="10">40 / 10</button>
               <button class="preset-btn" data-work="25" data-break="5">25 / 5</button>
               <button class="preset-btn" data-work="50" data-break="10">50 / 10</button>
             </div>
@@ -221,30 +212,30 @@
               </svg>
               <div class="timer-center">
                 <div id="timer-clock" class="timer-clock">40:00</div>
-                <div id="timer-session-label" class="muted">Phiên tập trung</div>
+                <div id="timer-session-label" class="muted">Tập trung</div>
               </div>
             </div>
 
             <div class="timer-controls">
               <button id="btn-timer-toggle" class="btn btn-primary btn-lg">▶ Bắt đầu</button>
-              <button id="btn-timer-reset" class="btn btn-ghost">↺ Đặt lại</button>
-              <button id="btn-timer-skip" class="btn btn-ghost">⏭ Đổi pha</button>
+              <button id="btn-timer-reset" class="btn btn-ghost">↺</button>
+              <button id="btn-timer-skip" class="btn btn-ghost">⏭</button>
             </div>
 
             <div class="sound-studio">
               <div class="sound-studio-head">
-                <span class="sound-title">🎧 Âm thanh tập trung</span>
-                <span class="muted small">Phiên hoàn thành hôm nay: <strong id="focus-sessions-count">0</strong></span>
+                <span class="sound-title">🎧 Âm thanh</span>
+                <span class="muted small">Hôm nay: <strong id="focus-sessions-count">0</strong> phiên</span>
               </div>
               <div class="sound-modes" id="sound-modes">
                 <button type="button" class="sound-chip active" data-sound="off">🔇 Tắt</button>
-                <button type="button" class="sound-chip" data-sound="piano">🎹 Piano nhẹ</button>
-                <button type="button" class="sound-chip" data-sound="alpha">🧠 Sóng Alpha</button>
-                <button type="button" class="sound-chip" data-sound="theta">🌌 Sóng Theta</button>
-                <button type="button" class="sound-chip" data-sound="rain">🌧️ Mưa dịu</button>
+                <button type="button" class="sound-chip" data-sound="piano">🎹 Piano</button>
+                <button type="button" class="sound-chip" data-sound="alpha">🧠 Alpha</button>
+                <button type="button" class="sound-chip" data-sound="theta">🌌 Theta</button>
+                <button type="button" class="sound-chip" data-sound="rain">🌧️ Mưa</button>
               </div>
               <div class="volume-row">
-                <span class="muted small">🔊 Âm lượng</span>
+                <span class="muted small">🔊</span>
                 <input type="range" id="sound-volume" class="volume-slider" min="0" max="100" value="45" />
                 <span id="sound-volume-label" class="muted small" style="min-width: 34px; text-align: right;">45%</span>
               </div>
@@ -254,16 +245,13 @@
           <!-- Thought Parking Lot -->
           <div class="card">
             <div class="card-header">
-              <div>
-                <h3>Bãi đỗ suy nghĩ 🧠</h3>
-                <p class="muted">Nghĩ linh tinh khi học? Ghi nhanh 1 dòng vào đây để xả não rồi học tiếp!</p>
-              </div>
-              <button id="btn-clear-thoughts" class="btn btn-ghost btn-sm">Xoá đã xong</button>
+              <h3>Bãi đỗ suy nghĩ 🧠</h3>
+              <button id="btn-clear-thoughts" class="btn btn-ghost btn-sm">Dọn</button>
             </div>
 
             <form id="thought-form" class="thought-form">
-              <input type="text" id="thought-input" class="input" placeholder="Ghi nhanh suy nghĩ đang làm bạn phân tâm rồi nhấn Enter..." required />
-              <button type="submit" class="btn btn-primary btn-sm">Đỗ xe</button>
+              <input type="text" id="thought-input" class="input" placeholder="Ghi nhanh ý chợt nảy ra..." required />
+              <button type="submit" class="btn btn-primary btn-sm">+</button>
             </form>
 
             <ul id="thoughts-list" class="thoughts-list"></ul>
@@ -273,17 +261,14 @@
         <!-- Study Launchpad (Anti-Distraction Quick Links) -->
         <div class="card">
           <div class="card-header">
-            <div>
-              <h3>Lối tắt Học tập 📚</h3>
-              <p class="muted">Mở thẳng trang cần học từ đây — không đi qua trang chủ trình duyệt tránh bị cuốn vào mạng xã hội!</p>
-            </div>
-            <button type="button" id="btn-toggle-link-form" class="btn btn-primary btn-sm">+ Thêm trang học</button>
+            <h3>Lối tắt học tập 📚</h3>
+            <button type="button" id="btn-toggle-link-form" class="btn btn-primary btn-sm">+ Thêm</button>
           </div>
 
           <form id="study-link-form" class="inline-form hidden" style="margin-top: 0; margin-bottom: 14px;">
             <input type="text" id="link-emoji" class="input input-emoji" value="📚" maxlength="4" title="Biểu tượng" />
-            <input type="text" id="link-title" class="input" placeholder="Tên trang (VD: Cổng đào tạo, Kaggle, Drive...)" required />
-            <input type="text" id="link-url" class="input" placeholder="Đường link (VD: drive.google.com)" required />
+            <input type="text" id="link-title" class="input" placeholder="Tên trang..." required />
+            <input type="text" id="link-url" class="input" placeholder="URL (drive.google.com)" required />
             <button type="submit" class="btn btn-primary btn-sm">Lưu</button>
             <button type="button" id="btn-cancel-link" class="btn btn-ghost btn-sm">Huỷ</button>
           </form>
@@ -320,25 +305,22 @@
 
         <!-- Finance Sub-tabs -->
         <div class="sub-tabs" id="finance-subtabs">
-          <button type="button" class="sub-tab active" data-subtab="debts">📋 Sổ Nợ (Shopee / Người)</button>
-          <button type="button" class="sub-tab" data-subtab="cashflow">💸 Tiền vào / Tiền ra</button>
-          <button type="button" class="sub-tab" data-subtab="fomo48">⏳ Chống FOMO 48h (<span id="fomo-locked-badge">0</span>)</button>
+          <button type="button" class="sub-tab active" data-subtab="debts">📋 Sổ Nợ</button>
+          <button type="button" class="sub-tab" data-subtab="cashflow">💸 Thu / Chi</button>
+          <button type="button" class="sub-tab" data-subtab="fomo48">⏳ FOMO 48h (<span id="fomo-locked-badge">0</span>)</button>
         </div>
 
         <!-- SUBTAB A: DEBTS -->
         <div id="subtab-debts" class="sub-panel active">
           <div class="card">
             <div class="card-header">
-              <div>
-                <h3>Quản lý Nợ (Shopee, SPayLater, Nợ bạn bè...) 📋</h3>
-                <p class="muted">Ghi rõ từng khoản để trả dứt điểm từng cái một — nhìn thấy nợ giảm mỗi tuần sẽ rất nhẹ đầu!</p>
-              </div>
+              <h3>Sổ Nợ 📋</h3>
             </div>
 
             <form id="debt-form" class="stack-form">
               <div class="form-row">
-                <input type="text" id="debt-name" class="input" placeholder="Tên khoản nợ (VD: SPayLater tháng 12, Nợ bạn Minh...)" required />
-                <input type="number" id="debt-amount" class="input input-price" placeholder="Số tiền (VNĐ)" min="1000" step="1000" required />
+                <input type="text" id="debt-name" class="input" placeholder="Tên khoản nợ..." required />
+                <input type="number" id="debt-amount" class="input input-price" placeholder="Số tiền" min="1000" step="1000" required />
               </div>
               <div class="form-row">
                 <select id="debt-type" class="input">
@@ -347,8 +329,8 @@
                   <option value="Trả góp / Thẻ">💳 Trả góp / Thẻ</option>
                   <option value="Khoản khác">📦 Khoản khác</option>
                 </select>
-                <input type="date" id="debt-due" class="input" style="max-width: 170px;" title="Hạn trả (tuỳ chọn)" />
-                <button type="submit" class="btn btn-primary">+ Thêm nợ</button>
+                <input type="date" id="debt-due" class="input" style="max-width: 170px;" title="Hạn trả" />
+                <button type="submit" class="btn btn-primary">+ Thêm</button>
               </div>
             </form>
 
@@ -360,33 +342,30 @@
         <div id="subtab-cashflow" class="sub-panel">
           <div class="card">
             <div class="card-header">
-              <div>
-                <h3>Ghi Tiền vào / Tiền ra 💸</h3>
-                <p class="muted">Theo dõi dòng tiền thực tế mỗi ngày để luôn chủ động chi tiêu & trả nợ</p>
-              </div>
+              <h3>Thu / Chi 💸</h3>
             </div>
 
             <form id="expense-form" class="stack-form">
               <div class="form-row">
-                <select id="tx-type" class="input" style="max-width: 155px;">
-                  <option value="out">🔴 Tiền ra (Chi)</option>
-                  <option value="in">🟢 Tiền vào (Thu)</option>
+                <select id="tx-type" class="input" style="max-width: 145px;">
+                  <option value="out">🔴 Tiền ra</option>
+                  <option value="in">🟢 Tiền vào</option>
                 </select>
-                <input type="text" id="expense-name" class="input" placeholder="Nội dung (VD: Ăn trưa, Bố mẹ gửi, Trả nợ...)" required />
-                <input type="number" id="expense-amount" class="input input-price" placeholder="Số tiền (VNĐ)" min="1000" step="1000" required />
+                <input type="text" id="expense-name" class="input" placeholder="Nội dung..." required />
+                <input type="number" id="expense-amount" class="input input-price" placeholder="Số tiền" min="1000" step="1000" required />
               </div>
               <div class="form-row">
                 <select id="expense-category" class="input">
                   <option value="Ăn uống">🍜 Ăn uống</option>
                   <option value="Trả nợ">📋 Trả nợ</option>
-                  <option value="Thu nhập / Trợ cấp">💵 Thu nhập / Trợ cấp</option>
+                  <option value="Thu nhập / Trợ cấp">💵 Thu nhập</option>
                   <option value="Học tập">📚 Học tập</option>
-                  <option value="Thể thao">🏐 Thể thao / Sức khoẻ</option>
+                  <option value="Thể thao">🏐 Thể thao</option>
                   <option value="Di chuyển">🛵 Di chuyển</option>
-                  <option value="Ăn vặt / Giải trí">🧋 Ăn vặt / Giải trí</option>
+                  <option value="Ăn vặt / Giải trí">🧋 Giải trí</option>
                   <option value="Khác">📦 Khác</option>
                 </select>
-                <button type="submit" class="btn btn-primary">+ Ghi giao dịch</button>
+                <button type="submit" class="btn btn-primary">+ Ghi</button>
               </div>
             </form>
 
@@ -398,19 +377,17 @@
         <div id="subtab-fomo48" class="sub-panel">
           <div class="card">
             <div class="card-header">
-              <div>
-                <h3>Hộp cách ly 48 giờ ⏳</h3>
-                <p class="muted">Đang khoá: <strong id="fomo-locked-total">0đ</strong> (<span id="fomo-locked-count">0 món</span>) — Muốn mua gì ngoài kế hoạch? Khoá 48 tiếng trước!</p>
-              </div>
+              <h3>Hộp cách ly 48h ⏳</h3>
+              <span class="muted small">Đang khoá: <strong id="fomo-locked-total">0đ</strong> (<span id="fomo-locked-count">0 món</span>)</span>
             </div>
 
             <form id="fomo-form" class="stack-form">
               <div class="form-row">
-                <input type="text" id="fomo-item" class="input" placeholder="Món đồ muốn mua..." required />
-                <input type="number" id="fomo-price" class="input input-price" placeholder="Giá (VNĐ)" min="1000" step="1000" required />
+                <input type="text" id="fomo-item" class="input" placeholder="Món muốn mua..." required />
+                <input type="number" id="fomo-price" class="input input-price" placeholder="Giá" min="1000" step="1000" required />
               </div>
               <div class="form-row">
-                <input type="text" id="fomo-reason" class="input" placeholder="Lý do muốn mua (thật sự cần hay do thấy người khác có?)" />
+                <input type="text" id="fomo-reason" class="input" placeholder="Lý do (tuỳ chọn)..." />
                 <button type="submit" class="btn btn-amber">🔒 Khoá 48h</button>
               </div>
             </form>
@@ -425,29 +402,20 @@
         <div class="card">
           <div class="card-header" style="margin-bottom: 10px;">
             <div>
-              <h3>Google Calendar 2 chiều 📅</h3>
-              <p class="muted" id="gcal-status-text">Chưa kết nối Google Calendar</p>
+              <h3>Google Calendar 📅</h3>
+              <p class="muted" id="gcal-status-text">Chưa kết nối</p>
             </div>
             <div class="btn-group">
-              <button type="button" id="btn-gcal-connect" class="btn btn-primary btn-sm">🔗 Kết nối Google</button>
-              <button type="button" id="btn-gcal-refresh" class="btn btn-ghost btn-sm hidden">🔄 Tải lại</button>
-              <button type="button" id="btn-gcal-toggle-cfg" class="btn btn-ghost btn-sm">⚙️ Cài đặt</button>
+              <button type="button" id="btn-gcal-connect" class="btn btn-primary btn-sm">🔗 Kết nối</button>
+              <button type="button" id="btn-gcal-refresh" class="btn btn-ghost btn-sm hidden">🔄</button>
+              <button type="button" id="btn-gcal-toggle-cfg" class="btn btn-ghost btn-sm">⚙️</button>
             </div>
           </div>
 
           <div id="gcal-config-box" class="gcal-config-box">
-            <div class="sync-guide-box" style="margin-bottom: 10px;">
-              <strong>Cài đặt 1 lần (miễn phí trên Google Cloud Console):</strong>
-              <ol>
-                <li>Vào <a href="https://console.cloud.google.com/apis/library/calendar-json.googleapis.com" target="_blank" rel="noopener noreferrer" class="link-cyan">Google Cloud Console</a> (chọn project <code>my-rebuild-app</code>) → bấm <strong>Enable</strong> cho <em>Google Calendar API</em>.</li>
-                <li>Vào <strong>APIs &amp; Services → OAuth consent screen</strong> (chọn External, thêm Gmail của bạn vào <em>Test users</em>).</li>
-                <li>Vào <strong>Credentials → Create Credentials → OAuth client ID</strong> → chọn <strong>Web application</strong> → ở mục <em>Authorized JavaScript origins</em> thêm đúng link: <code>https://bhoa-tg.github.io</code>.</li>
-                <li>Copy <strong>Client ID</strong> (dạng <code>...apps.googleusercontent.com</code>) dán xuống dưới rồi bấm Lưu!</li>
-              </ol>
-            </div>
             <div class="form-row">
-              <input type="text" id="input-gcal-client-id" class="input" placeholder="Dán Google OAuth Client ID (...apps.googleusercontent.com)" autocomplete="off" />
-              <button type="button" id="btn-gcal-save-id" class="btn btn-primary btn-sm">Lưu ID</button>
+              <input type="text" id="input-gcal-client-id" class="input" placeholder="Google OAuth Client ID..." autocomplete="off" />
+              <button type="button" id="btn-gcal-save-id" class="btn btn-primary btn-sm">Lưu</button>
               <button type="button" id="btn-gcal-signout" class="btn btn-ghost btn-sm hidden">Đăng xuất</button>
             </div>
           </div>
@@ -457,11 +425,8 @@
           <!-- Upcoming Events List -->
           <div class="card">
             <div class="card-header">
-              <div>
-                <h3>Lịch 7 ngày tới 🗓️</h3>
-                <p class="muted">Coach AI cũng đọc được lịch hôm nay để giúp bạn sắp xếp thời gian</p>
-              </div>
-              <button type="button" id="btn-gcal-ask-coach" class="btn btn-accent btn-sm">🤖 Nhờ Coach xếp lịch</button>
+              <h3>7 ngày tới 🗓️</h3>
+              <button type="button" id="btn-gcal-ask-coach" class="btn btn-accent btn-sm">🤖 Xếp lịch</button>
             </div>
             <div id="gcal-events-list" class="gcal-events-list"></div>
           </div>
@@ -469,21 +434,18 @@
           <!-- Quick Create Event -->
           <div class="card">
             <div class="card-header">
-              <div>
-                <h3>Tạo sự kiện mới ➕</h3>
-                <p class="muted">Tự động lưu thẳng lên Google Calendar (đồng bộ về iPhone/iPad)</p>
-              </div>
+              <h3>Tạo sự kiện ➕</h3>
             </div>
 
             <form id="gcal-create-form" class="stack-form" style="margin-bottom: 0;">
-              <input type="text" id="gcal-title" class="input" placeholder="Tên sự kiện (VD: Đánh bóng chuyền, Tự học ML...)" required />
+              <input type="text" id="gcal-title" class="input" placeholder="Tên sự kiện..." required />
               <div class="form-row">
                 <input type="date" id="gcal-date" class="input" required />
                 <input type="time" id="gcal-start" class="input" value="17:00" required />
                 <input type="time" id="gcal-end" class="input" value="18:30" required />
               </div>
-              <input type="text" id="gcal-desc" class="input" placeholder="Ghi chú / Địa điểm (tuỳ chọn)" />
-              <button type="submit" id="btn-gcal-submit" class="btn btn-primary">📅 Thêm vào Google Calendar</button>
+              <input type="text" id="gcal-desc" class="input" placeholder="Ghi chú (tuỳ chọn)" />
+              <button type="submit" id="btn-gcal-submit" class="btn btn-primary">📅 Lưu lên Lịch</button>
             </form>
           </div>
         </div>
@@ -493,34 +455,31 @@
       <section id="tab-journal" class="tab-panel">
         <div class="card">
           <div class="card-header">
-            <div>
-              <h3>Viết nhật ký hôm nay 📖</h3>
-              <p class="muted">Cứ kể tự nhiên mọi chuyện trong ngày — AI sẽ giúp bạn viết lại ngắn gọn, rõ ràng và lưu giữ lâu dài</p>
-            </div>
+            <h3>Nhật ký 📖</h3>
             <input type="date" id="journal-date" class="input" style="max-width: 165px;" />
           </div>
 
           <div class="journal-toolbar">
             <div class="mood-buttons" id="journal-mood-buttons">
-              <button type="button" class="mood-btn" data-jmood="😫" title="Mệt mỏi">😫</button>
-              <button type="button" class="mood-btn" data-jmood="😕" title="Hơi chùng">😕</button>
-              <button type="button" class="mood-btn active" data-jmood="🙂" title="Bình yên">🙂</button>
-              <button type="button" class="mood-btn" data-jmood="💪" title="Hào hứng">💪</button>
-              <button type="button" class="mood-btn" data-jmood="🔥" title="Tuyệt vời">🔥</button>
+              <button type="button" class="mood-btn" data-jmood="😫">😫</button>
+              <button type="button" class="mood-btn" data-jmood="😕">😕</button>
+              <button type="button" class="mood-btn active" data-jmood="🙂">🙂</button>
+              <button type="button" class="mood-btn" data-jmood="💪">💪</button>
+              <button type="button" class="mood-btn" data-jmood="🔥">🔥</button>
             </div>
 
-            <select id="journal-style" class="input" style="max-width: 230px;">
-              <option value="concise">✨ Ngắn gọn & Rõ ràng</option>
-              <option value="warm">🌿 Nhẹ nhàng & Cảm xúc</option>
-              <option value="growth">🎯 Kỷ luật & Bài học</option>
+            <select id="journal-style" class="input" style="max-width: 210px;">
+              <option value="concise">✨ Ngắn gọn</option>
+              <option value="warm">🌿 Cảm xúc</option>
+              <option value="growth">🎯 Kỷ luật</option>
             </select>
           </div>
 
-          <textarea id="journal-raw-input" class="textarea" rows="5" placeholder="Hôm nay bạn đã làm gì? Có điều gì thú vị, đáng nhớ hay suy nghĩ nào muốn giữ lại không? Cứ viết tự nhiên không cần trau chuốt..."></textarea>
+          <textarea id="journal-raw-input" class="textarea" rows="4" placeholder="Kể lại ngày hôm nay..."></textarea>
 
           <div class="journal-actions">
-            <button type="button" id="btn-journal-save-raw" class="btn btn-ghost btn-sm">💾 Lưu nguyên bản</button>
-            <button type="button" id="btn-journal-ai" class="btn btn-primary">✨ AI viết lại & Lưu</button>
+            <button type="button" id="btn-journal-save-raw" class="btn btn-ghost btn-sm">💾 Lưu gốc</button>
+            <button type="button" id="btn-journal-ai" class="btn btn-primary">✨ AI viết & Lưu</button>
           </div>
         </div>
 
@@ -528,10 +487,10 @@
         <div class="card">
           <div class="card-header">
             <div>
-              <h3>Kho nhật ký đã lưu 🗂️</h3>
-              <p class="muted" id="journal-count-label">0 trang nhật ký • Tự động đồng bộ Cloud</p>
+              <h3>Đã lưu 🗂️</h3>
+              <p class="muted small" id="journal-count-label">0 trang</p>
             </div>
-            <input type="search" id="journal-search" class="input" placeholder="🔍 Tìm nhật ký..." style="max-width: 220px;" />
+            <input type="search" id="journal-search" class="input" placeholder="🔍 Tìm..." style="max-width: 200px;" />
           </div>
 
           <div id="journal-list" class="journal-list"></div>
@@ -544,10 +503,7 @@
           <!-- 7-Day Discipline Chart -->
           <div class="card">
             <div class="card-header">
-              <div>
-                <h3>Điểm kỷ luật 7 ngày gần nhất</h3>
-                <p class="muted">Mục tiêu: duy trì trên 80% mỗi ngày</p>
-              </div>
+              <h3>7 ngày gần nhất</h3>
             </div>
             <div id="weekly-chart" class="bar-chart"></div>
           </div>
@@ -555,10 +511,7 @@
           <!-- 28-Day Consistency Heatmap -->
           <div class="card">
             <div class="card-header">
-              <div>
-                <h3>Bản đồ bền bỉ (28 ngày)</h3>
-                <p class="muted">Mỗi ô xanh đậm là một ngày bạn thắng bản thân cũ</p>
-              </div>
+              <h3>28 ngày</h3>
             </div>
             <div id="heatmap-grid" class="heatmap-grid"></div>
             <div class="heatmap-legend">
@@ -576,21 +529,15 @@
         <!-- Per-Habit Streaks -->
         <div class="card">
           <div class="card-header">
-            <div>
-              <h3>Chuỗi ngày liên tiếp từng thói quen 🔥</h3>
-              <p class="muted">Đừng để chuỗi bị đứt — nếu lỡ đứt 1 ngày, tuyệt đối không đứt 2 ngày liên tiếp!</p>
-            </div>
+            <h3>Chuỗi thói quen 🔥</h3>
           </div>
           <div id="habit-streaks-grid" class="streaks-grid"></div>
         </div>
 
         <!-- Backup / Restore -->
         <div class="card">
-          <div class="card-header">
-            <div>
-              <h3>Sao lưu dữ liệu</h3>
-              <p class="muted">Dữ liệu được lưu cục bộ trên trình duyệt của bạn. Xuất file để sao lưu bất cứ lúc nào.</p>
-            </div>
+          <div class="card-header" style="margin-bottom: 0;">
+            <h3>Sao lưu</h3>
             <div class="btn-group">
               <button id="btn-export-data" class="btn btn-ghost btn-sm">⬇ Xuất JSON</button>
               <label class="btn btn-ghost btn-sm file-btn">
@@ -606,56 +553,47 @@
       <section id="tab-coach" class="tab-panel">
         <!-- API Config Card -->
         <div class="card coach-config-card">
-          <div class="card-header" style="margin-bottom: 10px;">
+          <div class="card-header" style="margin-bottom: 8px;">
             <div>
-              <h3>Cài đặt Gemini Coach AI 🤖</h3>
-              <p class="muted">
-                Lấy API key miễn phí tại
-                <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="link-cyan">Google AI Studio</a>.
-                Key chỉ lưu cục bộ trên máy bạn.
-              </p>
+              <h3>Coach AI 🤖</h3>
+              <p class="muted small" id="coach-status-text">Sẵn sàng</p>
             </div>
-            <button id="btn-toggle-key-box" class="btn btn-ghost btn-sm">⚙️ Cài đặt</button>
+            <div class="btn-group">
+              <button id="btn-clear-chat" class="btn btn-ghost btn-sm">🗑</button>
+              <button id="btn-toggle-key-box" class="btn btn-ghost btn-sm">⚙️</button>
+            </div>
           </div>
 
           <div id="coach-key-box" class="coach-key-box">
             <div class="form-row">
-              <input type="password" id="gemini-api-key" class="input" placeholder="Dán Gemini API Key của bạn vào đây..." autocomplete="off" />
-              <select id="gemini-model" class="input" style="max-width: 240px;">
-                <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Khuyên dùng)</option>
+              <input type="password" id="gemini-api-key" class="input" placeholder="Gemini API Key..." autocomplete="off" />
+              <select id="gemini-model" class="input" style="max-width: 220px;">
+                <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite</option>
                 <option value="gemini-3.5-flash">gemini-3.5-flash</option>
                 <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite</option>
               </select>
-              <button id="btn-save-key" class="btn btn-primary btn-sm">Lưu Key</button>
+              <button id="btn-save-key" class="btn btn-primary btn-sm">Lưu</button>
             </div>
             <label class="checkbox-row">
               <input type="checkbox" id="coach-share-context" checked />
-              <span>Tự động gửi dữ liệu tiến độ hôm nay (thói quen, streak, tập trung, FOMO) để Coach tư vấn sát thực tế</span>
+              <span>Chia sẻ dữ liệu hôm nay cho Coach</span>
             </label>
           </div>
         </div>
 
         <!-- Chat Box -->
         <div class="card chat-card">
-          <div class="card-header" style="margin-bottom: 12px;">
-            <div>
-              <h3>Trò chuyện cùng Coach</h3>
-              <p class="muted" id="coach-status-text">Sẵn sàng đồng hành cùng bạn</p>
-            </div>
-            <button id="btn-clear-chat" class="btn btn-ghost btn-sm">🗑 Xoá chat</button>
-          </div>
-
           <div class="quick-prompts" id="quick-prompts">
-            <button type="button" class="chip-btn" data-prompt="Đánh giá tiến độ hôm nay của mình và cho mình 1 việc nên làm ngay bây giờ.">📊 Đánh giá hôm nay</button>
-            <button type="button" class="chip-btn" data-prompt="Mình đang bị mất tập trung và muốn cầm điện thoại lướt mạng xã hội. Cứu mình ngay trong 3 bước ngắn!">😵 Đang mất tập trung</button>
-            <button type="button" class="chip-btn" data-prompt="Mình đang bị FOMO muốn mua một món đồ ngoài kế hoạch. Hỏi mình vài câu để tỉnh táo lại nhé!">🛒 Đang bị FOMO</button>
-            <button type="button" class="chip-btn" data-prompt="Giúp mình lên khung giờ buổi tối từ bây giờ đến 23:00 để học xong, vận động và ngủ sớm.">🌙 Lịch tối ngủ trước 23h</button>
+            <button type="button" class="chip-btn" data-prompt="Đánh giá tiến độ hôm nay của mình và cho mình 1 việc nên làm ngay bây giờ.">📊 Đánh giá</button>
+            <button type="button" class="chip-btn" data-prompt="Mình đang bị mất tập trung và muốn cầm điện thoại lướt mạng xã hội. Cứu mình ngay trong 3 bước ngắn!">😵 Mất tập trung</button>
+            <button type="button" class="chip-btn" data-prompt="Mình đang bị FOMO muốn mua một món đồ ngoài kế hoạch. Hỏi mình vài câu để tỉnh táo lại nhé!">🛒 Chống FOMO</button>
+            <button type="button" class="chip-btn" data-prompt="Giúp mình lên khung giờ buổi tối từ bây giờ đến 23:00 để học xong, vận động và ngủ sớm.">🌙 Lịch tối</button>
           </div>
 
           <div id="chat-messages" class="chat-messages"></div>
 
           <form id="chat-form" class="chat-form">
-            <input type="text" id="chat-input" class="input" placeholder="Nhắn cho Coach (ví dụ: hôm nay mình hơi nản, nên làm gì?)..." autocomplete="off" required />
+            <input type="text" id="chat-input" class="input" placeholder="Nhắn cho Coach..." autocomplete="off" required />
             <button type="submit" id="btn-chat-send" class="btn btn-primary">Gửi</button>
           </form>
         </div>

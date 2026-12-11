@@ -576,13 +576,13 @@ function renderHeaderAndBanner() {
 
   if (hour >= 22 && (hour > 22 || min >= 30)) {
     banner.classList.add('warning');
-    msgEl.textContent = '⏰ Đã qua 22:30! Chuẩn bị cất điện thoại xa giường để ngủ trước 23:00 — thắng buổi tối là thắng ngày mai.';
+    msgEl.textContent = '⏰ Qua 22:30 — chuẩn bị cất điện thoại ngủ trước 23:00.';
   } else if (hour < 8) {
-    msgEl.textContent = '🌅 Chào buổi sáng! Một cốc nước lọc, chỉnh trang gọn gàng và bắt đầu ngày mới thật tập trung nhé.';
+    msgEl.textContent = '🌅 Chào buổi sáng — bắt đầu nhẹ nhàng & tập trung.';
   } else if (hour < 17) {
-    msgEl.textContent = '🎯 Đang trong khung giờ học tập. Bật Focus Mode 40/10 và dùng Bãi đỗ suy nghĩ nếu bị phân tâm!';
+    msgEl.textContent = '🎯 Giờ học tập — giữ sự tập trung nhé.';
   } else {
-    msgEl.textContent = '🏐 Buổi tối rồi! Đừng quên vận động/thể thao, tránh ăn vặt và dành 30 giây check-in cuối ngày.';
+    msgEl.textContent = '🌙 Buổi tối — vận động, viết nhật ký và ngủ sớm.';
   }
 }
 
@@ -782,8 +782,8 @@ function renderTimer() {
   badge.className = `badge ${timer.isBreak ? 'badge-emerald' : 'badge-cyan'}`;
 
   document.getElementById('timer-session-label').textContent = timer.isBreak
-    ? 'Thả lỏng, uống nước, tránh cầm điện thoại'
-    : 'Phiên tập trung sâu';
+    ? 'Nghỉ ngắn'
+    : 'Tập trung';
 
   document.getElementById('btn-timer-toggle').textContent = timer.running ? '⏸ Tạm dừng' : '▶ Bắt đầu';
   const log = getDayLog();
