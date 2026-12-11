@@ -285,9 +285,12 @@
         <!-- 4 Finance Overview KPIs -->
         <div class="finance-stats-grid">
           <div class="card stat-card">
-            <span class="muted">Số dư (Vào − Ra)</span>
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+              <span class="muted">Số dư ví</span>
+              <button type="button" id="btn-quick-income" class="btn btn-accent btn-sm" style="padding:2px 8px; font-size:11.5px;">+ Tiền vào</button>
+            </div>
             <strong id="fin-balance-total" class="big-num text-cyan">0đ</strong>
-            <small id="fin-in-out-summary" class="muted">Vào: 0đ • Ra: 0đ</small>
+            <small id="fin-in-out-summary" class="muted">Thu: 0đ • Chi: 0đ</small>
           </div>
           <div class="card stat-card">
             <span class="muted">Tổng nợ còn lại</span>

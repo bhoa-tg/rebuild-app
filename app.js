@@ -1176,7 +1176,7 @@ function renderFomoTab() {
     balEl.className = `big-num ${balance < 0 ? 'text-rose' : 'text-cyan'}`;
   }
   const inOutEl = document.getElementById('fin-in-out-summary');
-  if (inOutEl) inOutEl.textContent = `Vào: ${formatVND(totalIn)} • Ra: ${formatVND(totalOut)}`;
+  if (inOutEl) inOutEl.textContent = `Thu: ${formatVND(totalIn)} • Chi: ${formatVND(totalOut)}`;
 
   const todayKey = getDateKey();
   const last7Keys = new Set(Array.from({ length: 7 }, (_, i) => getPastDateKey(i)));
@@ -1262,7 +1262,7 @@ function renderFomoTab() {
             const raw = await uiPrompt({
               icon: '💸',
               title: `Trả bớt "${d.name}"`,
-              message: `Số nợ còn lại là ${formatVND(rem)}. Nhập số tiền (VNĐ) bạn vừa trả:`,
+              message: `Còn nợ ${formatVND(rem)}. Số tiền trả sẽ tự động trừ vào Số dư ví:`,
               okText: 'Ghi nhận',
               inputType: 'number',
               defaultValue: String(Math.min(rem, 100000)),
@@ -1292,7 +1292,7 @@ function renderFomoTab() {
             const ok = await uiConfirm({
               icon: '🎉',
               title: 'Xác nhận trả hết nợ',
-              message: `Xác nhận bạn đã trả hết ${formatVND(rem)} còn lại cho "${d.name}"?`,
+              message: `Trả hết ${formatVND(rem)} cho "${d.name}" (tự động trừ vào Số dư ví)?`,
               okText: 'Đã trả hết!'
             });
             if (!ok) return;
@@ -2426,6 +2426,32 @@ function initEvents() {
     e.target.reset();
     showToast('🔒 Đã khoá món đồ 48 giờ! Quay lại sau 2 ngày nếu còn cần.');
     renderAll();
+  });
+
+  // Quick Add Income to Wallet Balance
+  document.getElementById('btn-quick-income').addEventListener('click', async () => {
+    const raw = await uiPrompt({
+      icon: '💵',
+      title: 'Thêm tiền vào ví',
+      message: 'Nhập số tiền thu vào / đang có trong ví (VNĐ):',
+      okText: 'Cộng vào ví',
+      inputType: 'number',
+      defaultValue: '',
+      placeholder: 'Ví dụ: 2000000'
+    });
+    const amt = Number(raw);
+    if (!amt || amt <= 0) return;
+    state.expenses.unshift({
+      id: Date.now().toString(),
+      type: 'in',
+      name: 'Tiền vào ví',
+      amount: amt,
+      category: 'Thu nhập / Trợ cấp',
+      date: getDateKey()
+    });
+    saveState();
+    renderAll();
+    showToast(`🟢 Đã cộng +${formatVND(amt)} vào Số dư ví!`);
   });
 
   // Finance Sub-tabs
