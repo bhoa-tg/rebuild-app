@@ -227,9 +227,23 @@
               <button id="btn-timer-skip" class="btn btn-ghost">⏭ Đổi pha</button>
             </div>
 
-            <div class="sound-bar">
-              <button id="btn-ambient-toggle" class="btn btn-ghost btn-sm">🎧 Âm thanh tập trung (Brown Noise): Tắt</button>
-              <span class="muted small">Phiên hoàn thành hôm nay: <strong id="focus-sessions-count">0</strong></span>
+            <div class="sound-studio">
+              <div class="sound-studio-head">
+                <span class="sound-title">🎧 Âm thanh tập trung</span>
+                <span class="muted small">Phiên hoàn thành hôm nay: <strong id="focus-sessions-count">0</strong></span>
+              </div>
+              <div class="sound-modes" id="sound-modes">
+                <button type="button" class="sound-chip active" data-sound="off">🔇 Tắt</button>
+                <button type="button" class="sound-chip" data-sound="piano">🎹 Piano nhẹ</button>
+                <button type="button" class="sound-chip" data-sound="alpha">🧠 Sóng Alpha</button>
+                <button type="button" class="sound-chip" data-sound="theta">🌌 Sóng Theta</button>
+                <button type="button" class="sound-chip" data-sound="rain">🌧️ Mưa dịu</button>
+              </div>
+              <div class="volume-row">
+                <span class="muted small">🔊 Âm lượng</span>
+                <input type="range" id="sound-volume" class="volume-slider" min="0" max="100" value="45" />
+                <span id="sound-volume-label" class="muted small" style="min-width: 34px; text-align: right;">45%</span>
+              </div>
             </div>
           </div>
 

@@ -736,10 +736,13 @@ function skipTimerPhase() {
   renderTimer();
 }
 
-// Web Audio API: Soft Chime & Brown Noise
+// Web Audio API: Soft Chime + Focus Sound Studio (Piano, Alpha/Theta Brainwaves, Rain)
 let audioCtx = null;
-let noiseNode = null;
-let noisePlaying = false;
+let soundMasterGain = null;
+let activeSoundNodes = [];
+let pianoInterval = null;
+let currentSoundMode = 'off';
+let soundVolume = 0.45;
 
 function getAudioCtx() {
   if (!audioCtx) {
@@ -765,42 +768,160 @@ function playSoftChime(freq = 620, duration = 0.15) {
   } catch (e) {}
 }
 
-function toggleAmbientNoise() {
-  const btn = document.getElementById('btn-ambient-toggle');
-  if (noisePlaying) {
-    if (noiseNode) {
-      noiseNode.disconnect();
-      noiseNode = null;
-    }
-    noisePlaying = false;
-    btn.textContent = '🎧 Âm thanh tập trung (Brown Noise): Tắt';
-    return;
+function stopFocusSound() {
+  if (pianoInterval) {
+    clearInterval(pianoInterval);
+    pianoInterval = null;
   }
+  activeSoundNodes.forEach(node => {
+    try {
+      if (typeof node.stop === 'function') node.stop();
+      if (typeof node.disconnect === 'function') node.disconnect();
+    } catch (e) {}
+  });
+  activeSoundNodes = [];
+  if (soundMasterGain) {
+    try { soundMasterGain.disconnect(); } catch (e) {}
+    soundMasterGain = null;
+  }
+}
+
+function playSoftPianoNote(ctx, dest, freq, startTime, duration = 2.6, amp = 0.12) {
+  const osc1 = ctx.createOscillator();
+  const osc2 = ctx.createOscillator();
+  const filter = ctx.createBiquadFilter();
+  const gain = ctx.createGain();
+
+  osc1.type = 'triangle';
+  osc1.frequency.setValueAtTime(freq, startTime);
+  osc2.type = 'sine';
+  osc2.frequency.setValueAtTime(freq * 2, startTime);
+
+  filter.type = 'lowpass';
+  filter.frequency.setValueAtTime(1100, startTime);
+  filter.frequency.exponentialRampToValueAtTime(360, startTime + duration);
+
+  gain.gain.setValueAtTime(0.0001, startTime);
+  gain.gain.linearRampToValueAtTime(amp, startTime + 0.06);
+  gain.gain.exponentialRampToValueAtTime(0.0008, startTime + duration);
+
+  osc1.connect(filter);
+  osc2.connect(filter);
+  filter.connect(gain);
+  gain.connect(dest);
+
+  osc1.start(startTime);
+  osc2.start(startTime);
+  osc1.stop(startTime + duration + 0.05);
+  osc2.stop(startTime + duration + 0.05);
+}
+
+function startFocusSound(mode) {
+  stopFocusSound();
+  currentSoundMode = mode;
+
+  document.querySelectorAll('#sound-modes .sound-chip').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.sound === mode);
+  });
+
+  if (mode === 'off') return;
+
   try {
     const ctx = getAudioCtx();
-    const bufferSize = 2 * ctx.sampleRate;
-    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-    const output = buffer.getChannelData(0);
-    let lastOut = 0.0;
-    for (let i = 0; i < bufferSize; i++) {
-      const white = Math.random() * 2 - 1;
-      output[i] = (lastOut + 0.02 * white) / 1.02;
-      lastOut = output[i];
-      output[i] *= 0.25;
+    soundMasterGain = ctx.createGain();
+    soundMasterGain.gain.value = soundVolume;
+    soundMasterGain.connect(ctx.destination);
+
+    if (mode === 'rain') {
+      const bufferSize = 3 * ctx.sampleRate;
+      const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+      const output = buffer.getChannelData(0);
+      let lastOut = 0.0;
+      for (let i = 0; i < bufferSize; i++) {
+        const white = Math.random() * 2 - 1;
+        output[i] = (lastOut + 0.025 * white) / 1.025;
+        lastOut = output[i];
+        output[i] *= 0.35;
+      }
+      const source = ctx.createBufferSource();
+      source.buffer = buffer;
+      source.loop = true;
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = 650;
+      source.connect(filter);
+      filter.connect(soundMasterGain);
+      source.start();
+      activeSoundNodes.push(source, filter);
+      showToast('🌧️ Đang phát tiếng mưa dịu êm');
+    } else if (mode === 'alpha' || mode === 'theta') {
+      // Binaural Beats: Alpha = 10Hz focus, Theta = 6Hz deep calm
+      const baseFreq = mode === 'alpha' ? 200 : 174;
+      const beatDiff = mode === 'alpha' ? 10 : 6;
+
+      const oscL = ctx.createOscillator();
+      const oscR = ctx.createOscillator();
+      const panL = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+      const panR = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+      const subGain = ctx.createGain();
+      subGain.gain.value = 0.22;
+
+      oscL.type = 'sine';
+      oscR.type = 'sine';
+      oscL.frequency.value = baseFreq;
+      oscR.frequency.value = baseFreq + beatDiff;
+
+      if (panL && panR) {
+        panL.pan.value = -0.85;
+        panR.pan.value = 0.85;
+        oscL.connect(panL);
+        oscR.connect(panR);
+        panL.connect(subGain);
+        panR.connect(subGain);
+        activeSoundNodes.push(panL, panR);
+      } else {
+        oscL.connect(subGain);
+        oscR.connect(subGain);
+      }
+      subGain.connect(soundMasterGain);
+      oscL.start();
+      oscR.start();
+      activeSoundNodes.push(oscL, oscR, subGain);
+      showToast(mode === 'alpha'
+        ? '🧠 Sóng Alpha 10Hz (Tập trung sâu — đeo tai nghe để hiệu quả nhất!)'
+        : '🌌 Sóng Theta 6Hz (Thư giãn & sáng tạo — đeo tai nghe để hiệu quả nhất!)');
+    } else if (mode === 'piano') {
+      // Warm procedural ambient piano: Cmaj7 -> Am7 -> Fmaj7 -> G6
+      const chords = [
+        [261.63, 329.63, 392.00, 493.88], // Cmaj7
+        [220.00, 261.63, 329.63, 392.00], // Am7
+        [174.61, 220.00, 261.63, 329.63], // Fmaj7
+        [196.00, 246.94, 293.66, 329.63]  // G6
+      ];
+      const melodyPool = [523.25, 587.33, 659.25, 783.99, 880.00];
+      let step = 0;
+
+      const playBar = () => {
+        if (currentSoundMode !== 'piano' || !soundMasterGain) return;
+        const now = ctx.currentTime;
+        const chord = chords[step % chords.length];
+        chord.forEach((f, idx) => {
+          playSoftPianoNote(ctx, soundMasterGain, f, now + idx * 0.22, 3.2, 0.11);
+        });
+        // Gentle sparse melody note
+        if (Math.random() > 0.25) {
+          const mel = melodyPool[Math.floor(Math.random() * melodyPool.length)];
+          playSoftPianoNote(ctx, soundMasterGain, mel, now + 1.4, 2.4, 0.08);
+        }
+        step++;
+      };
+
+      playBar();
+      pianoInterval = setInterval(playBar, 3400);
+      showToast('🎹 Đang phát nhạc Piano không lời nhẹ nhàng');
     }
-    const source = ctx.createBufferSource();
-    source.buffer = buffer;
-    source.loop = true;
-    const gain = ctx.createGain();
-    gain.gain.value = 0.25;
-    source.connect(gain);
-    gain.connect(ctx.destination);
-    source.start();
-    noiseNode = gain;
-    noisePlaying = true;
-    btn.textContent = '🎧 Âm thanh tập trung (Brown Noise): Đang bật';
   } catch (e) {
-    showToast('Trình duyệt chặn âm thanh tự động.');
+    showToast('Trình duyệt chặn âm thanh tự động — bấm lại lần nữa nhé!');
   }
 }
 
@@ -1488,7 +1609,21 @@ function initEvents() {
   document.getElementById('btn-timer-toggle').addEventListener('click', toggleTimer);
   document.getElementById('btn-timer-reset').addEventListener('click', resetTimer);
   document.getElementById('btn-timer-skip').addEventListener('click', skipTimerPhase);
-  document.getElementById('btn-ambient-toggle').addEventListener('click', toggleAmbientNoise);
+
+  // Focus Sound Studio Events
+  document.querySelectorAll('#sound-modes .sound-chip').forEach(btn => {
+    btn.addEventListener('click', () => {
+      startFocusSound(btn.dataset.sound);
+    });
+  });
+  document.getElementById('sound-volume').addEventListener('input', (e) => {
+    const val = Number(e.target.value);
+    soundVolume = val / 100;
+    document.getElementById('sound-volume-label').textContent = `${val}%`;
+    if (soundMasterGain) {
+      soundMasterGain.gain.value = soundVolume;
+    }
+  });
 
   // Thought Parking Lot
   document.getElementById('thought-form').addEventListener('submit', (e) => {
