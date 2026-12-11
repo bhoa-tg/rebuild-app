@@ -71,6 +71,9 @@
       <button class="nav-tab" data-tab="fomo" role="tab" aria-selected="false">
         <span>💰</span> Tài chính
       </button>
+      <button class="nav-tab" data-tab="health" role="tab" aria-selected="false">
+        <span>💪</span> Sức khoẻ
+      </button>
       <button class="nav-tab" data-tab="calendar" role="tab" aria-selected="false">
         <span>📅</span> Lịch
       </button>
@@ -393,6 +396,104 @@
             </form>
 
             <div id="fomo-list" class="fomo-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: HEALTH & ATHLETIC STATS -->
+      <section id="tab-health" class="tab-panel">
+        <div class="finance-stats-grid">
+          <div class="card stat-card">
+            <span class="muted">Cơ thể</span>
+            <strong id="hl-body-val" class="big-num text-cyan">--</strong>
+            <small id="hl-bmi-val" class="muted">BMI: --</small>
+          </div>
+          <div class="card stat-card">
+            <span class="muted">Sức bật 🏐</span>
+            <strong id="hl-jump-val" class="big-num text-emerald">-- cm</strong>
+            <small id="hl-extra-val" class="muted">Kỷ lục cá nhân</small>
+          </div>
+          <div class="card stat-card">
+            <span class="muted">Chạy dài nhất 🏃</span>
+            <strong id="hl-run-val" class="big-num text-amber">-- km</strong>
+            <small id="hl-run-time" class="muted">-- phút</small>
+          </div>
+          <div class="card stat-card">
+            <span class="muted">Tập 7 ngày qua</span>
+            <strong id="hl-week-sessions" class="big-num text-cyan">0 buổi</strong>
+            <small id="hl-week-mins" class="muted">0 phút</small>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <!-- Body & Athletic PRs Form -->
+          <div class="card">
+            <div class="card-header">
+              <h3>Chỉ số & Kỷ lục 📊</h3>
+            </div>
+
+            <form id="health-metrics-form" class="stack-form" style="margin-bottom: 0;">
+              <div class="form-row">
+                <div class="input-group">
+                  <label class="field-label">Chiều cao (cm)</label>
+                  <input type="number" id="hl-height" class="input" placeholder="175" min="100" max="230" step="0.5" />
+                </div>
+                <div class="input-group">
+                  <label class="field-label">Cân nặng (kg)</label>
+                  <input type="number" id="hl-weight" class="input" placeholder="65" min="30" max="200" step="0.1" />
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="input-group">
+                  <label class="field-label">Sức bật (cm)</label>
+                  <input type="number" id="hl-jump" class="input" placeholder="65" min="10" max="150" step="1" />
+                </div>
+                <div class="input-group">
+                  <label class="field-label">Chạy xa nhất (km)</label>
+                  <input type="number" id="hl-run-km" class="input" placeholder="5.0" min="0" max="100" step="0.1" />
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="input-group">
+                  <label class="field-label">Thời gian chạy (phút)</label>
+                  <input type="number" id="hl-run-mins" class="input" placeholder="28" min="0" max="600" step="1" />
+                </div>
+                <div class="input-group">
+                  <label class="field-label">Kỷ lục khác</label>
+                  <input type="text" id="hl-other-pr" class="input" placeholder="VD: 50 hít đất / Plank 3p" maxlength="50" />
+                </div>
+              </div>
+
+              <button type="submit" class="btn btn-primary" style="margin-top: 6px;">💾 Lưu chỉ số</button>
+            </form>
+          </div>
+
+          <!-- Workout Log -->
+          <div class="card">
+            <div class="card-header">
+              <h3>Nhật ký tập luyện 🏐</h3>
+            </div>
+
+            <form id="workout-form" class="stack-form">
+              <div class="form-row">
+                <select id="wk-sport" class="input">
+                  <option value="🏐 Bóng chuyền">🏐 Bóng chuyền</option>
+                  <option value="🏃 Chạy bộ">🏃 Chạy bộ</option>
+                  <option value="🏋️ Gym / Tập lực">🏋️ Gym / Tập lực</option>
+                  <option value="🤸 Tập bật nhảy">🤸 Tập bật nhảy</option>
+                  <option value="🧘 Giãn cơ / Hồi phục">🧘 Giãn cơ</option>
+                </select>
+                <input type="number" id="wk-mins" class="input input-price" placeholder="Phút" min="5" max="300" required />
+              </div>
+              <div class="form-row">
+                <input type="text" id="wk-note" class="input" placeholder="Chi tiết (VD: 5km, 3 set...)" />
+                <button type="submit" class="btn btn-primary">+ Ghi</button>
+              </div>
+            </form>
+
+            <div id="workout-list" class="expense-list"></div>
           </div>
         </div>
       </section>

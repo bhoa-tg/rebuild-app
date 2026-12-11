@@ -67,6 +67,16 @@ const DEFAULT_STUDY_LINKS = [
   { id: 'sl_github', emoji: '💻', title: 'GitHub', url: 'https://github.com' }
 ];
 
+const DEFAULT_HEALTH = {
+  height: '',
+  weight: '',
+  jump: '',
+  runKm: '',
+  runMins: '',
+  otherPr: '',
+  workouts: []
+};
+
 const DEFAULT_PROFILE = {
   name: 'Chiến binh REBUILD',
   mantra: 'Kỷ luật tạo nên tự do — Chỉn chu, tự tin, tập trung mỗi ngày.',
@@ -89,6 +99,11 @@ function loadState() {
         expenses: Array.isArray(parsed.expenses) ? parsed.expenses : [],
         debts: Array.isArray(parsed.debts) ? parsed.debts : [],
         studyLinks: Array.isArray(parsed.studyLinks) ? parsed.studyLinks : [...DEFAULT_STUDY_LINKS],
+        health: {
+          ...DEFAULT_HEALTH,
+          ...(parsed.health || {}),
+          workouts: Array.isArray(parsed.health?.workouts) ? parsed.health.workouts : []
+        },
         chatHistory: Array.isArray(parsed.chatHistory) ? parsed.chatHistory : [],
         journals: Array.isArray(parsed.journals) ? parsed.journals : [],
         profile: { ...DEFAULT_PROFILE, ...(parsed.profile || {}) },
@@ -106,6 +121,7 @@ function loadState() {
     expenses: [],
     debts: [],
     studyLinks: [...DEFAULT_STUDY_LINKS],
+    health: { ...DEFAULT_HEALTH, workouts: [] },
     chatHistory: [],
     journals: [],
     profile: { ...DEFAULT_PROFILE },
@@ -482,6 +498,11 @@ async function syncPull(silent = false) {
       expenses: Array.isArray(cloudData.expenses) ? cloudData.expenses : [],
       debts: Array.isArray(cloudData.debts) ? cloudData.debts : [],
       studyLinks: Array.isArray(cloudData.studyLinks) ? cloudData.studyLinks : [...DEFAULT_STUDY_LINKS],
+      health: {
+        ...DEFAULT_HEALTH,
+        ...(cloudData.health || {}),
+        workouts: Array.isArray(cloudData.health?.workouts) ? cloudData.health.workouts : []
+      },
       chatHistory: Array.isArray(cloudData.chatHistory) ? cloudData.chatHistory : [],
       journals: Array.isArray(cloudData.journals) ? cloudData.journals : [],
       profile: { ...DEFAULT_PROFILE, ...(cloudData.profile || {}) },
@@ -523,6 +544,11 @@ async function syncSmart(silent = true) {
         expenses: Array.isArray(cloudData.expenses) ? cloudData.expenses : [],
         debts: Array.isArray(cloudData.debts) ? cloudData.debts : [],
         studyLinks: Array.isArray(cloudData.studyLinks) ? cloudData.studyLinks : [...DEFAULT_STUDY_LINKS],
+        health: {
+          ...DEFAULT_HEALTH,
+          ...(cloudData.health || {}),
+          workouts: Array.isArray(cloudData.health?.workouts) ? cloudData.health.workouts : []
+        },
         chatHistory: Array.isArray(cloudData.chatHistory) ? cloudData.chatHistory : [],
         journals: Array.isArray(cloudData.journals) ? cloudData.journals : [],
         profile: { ...DEFAULT_PROFILE, ...(cloudData.profile || {}) },
@@ -1497,6 +1523,13 @@ Phong cách giao tiếp:
   const totalDebtRem = (state.debts || [])
     .reduce((s, d) => s + Math.max(0, Number(d.total || 0) - Number(d.paid || 0)), 0);
   const todayCalText = getTodayGCalSummaryForCoach();
+  const h = state.health || DEFAULT_HEALTH;
+  const healthSummary = [
+    h.height ? `Cao ${h.height}cm` : '',
+    h.weight ? `Nặng ${h.weight}kg` : '',
+    h.jump ? `Sức bật ${h.jump}cm` : '',
+    h.runKm ? `Chạy xa nhất ${h.runKm}km${h.runMins ? ' (' + h.runMins + 'p)' : ''}` : ''
+  ].filter(Boolean).join(', ') || 'Chưa cập nhật';
 
   return `${base}
 
@@ -1506,6 +1539,7 @@ DỮ LIỆU THỰC TẾ HÔM NAY (${todayKey}, hiện tại ${nowStr}):
 - Chưa hoàn thành: ${todoHabits.length ? todoHabits.join(', ') : 'Đã xong hết!'}
 - Tập trung hôm nay: ${log.focusMinutes || 0} phút (${log.focusSessions || 0} phiên Pomodoro)
 - Chi tiêu hôm nay: ${formatVND(todaySpent)} | Tổng nợ còn lại: ${formatVND(totalDebtRem)} | Tiền đã cứu khỏi FOMO: ${formatVND(fomoSaved)}
+- Sức khoẻ & thể lực: ${healthSummary}
 - Lịch Google Calendar hôm nay: ${todayCalText}
 - Đang cách ly 48h FOMO: ${fomoWaiting.length ? fomoWaiting.join(', ') : 'Không có'}
 - Mức năng lượng (1-5): ${log.mood || 'Chưa chọn'} | Ghi chú: ${log.note || '(Trống)'}`;
@@ -1633,6 +1667,104 @@ async function sendChatMessage(userText) {
     document.getElementById('btn-chat-send').disabled = false;
     renderCoachTab();
   }
+}
+
+/* ============================================================
+   HEALTH & ATHLETIC STATS
+   ============================================================ */
+function renderHealthTab() {
+  const h = state.health || DEFAULT_HEALTH;
+  const height = Number(h.height || 0);
+  const weight = Number(h.weight || 0);
+
+  const bodyEl = document.getElementById('hl-body-val');
+  const bmiEl = document.getElementById('hl-bmi-val');
+  if (bodyEl) {
+    bodyEl.textContent = height && weight ? `${height}cm • ${weight}kg` : (height ? `${height} cm` : (weight ? `${weight} kg` : '--'));
+  }
+  if (bmiEl) {
+    if (height > 0 && weight > 0) {
+      const bmi = weight / ((height / 100) ** 2);
+      const bmiFixed = bmi.toFixed(1);
+      let label = 'Cân đối';
+      if (bmi < 18.5) label = 'Thiếu cân';
+      else if (bmi >= 25) label = 'Thừa cân';
+      bmiEl.textContent = `BMI: ${bmiFixed} (${label})`;
+    } else {
+      bmiEl.textContent = 'BMI: --';
+    }
+  }
+
+  const jumpEl = document.getElementById('hl-jump-val');
+  const extraEl = document.getElementById('hl-extra-val');
+  if (jumpEl) jumpEl.textContent = h.jump ? `${h.jump} cm` : '-- cm';
+  if (extraEl) extraEl.textContent = h.otherPr || 'Kỷ lục cá nhân';
+
+  const runEl = document.getElementById('hl-run-val');
+  const runTimeEl = document.getElementById('hl-run-time');
+  if (runEl) runEl.textContent = h.runKm ? `${h.runKm} km` : '-- km';
+  if (runTimeEl) {
+    if (h.runKm && h.runMins) {
+      const pace = (Number(h.runMins) / Number(h.runKm)).toFixed(1);
+      runTimeEl.textContent = `${h.runMins} phút • ${pace} p/km`;
+    } else {
+      runTimeEl.textContent = h.runMins ? `${h.runMins} phút` : '-- phút';
+    }
+  }
+
+  // Sync form inputs if not actively editing
+  const map = [
+    ['hl-height', h.height],
+    ['hl-weight', h.weight],
+    ['hl-jump', h.jump],
+    ['hl-run-km', h.runKm],
+    ['hl-run-mins', h.runMins],
+    ['hl-other-pr', h.otherPr]
+  ];
+  map.forEach(([id, val]) => {
+    const el = document.getElementById(id);
+    if (el && document.activeElement !== el) el.value = val ?? '';
+  });
+
+  // Workouts (7 days KPI + list)
+  const workouts = Array.isArray(h.workouts) ? h.workouts : [];
+  const last7 = new Set(Array.from({ length: 7 }, (_, i) => getPastDateKey(i)));
+  const weekWks = workouts.filter(w => last7.has(w.date));
+  const weekMins = weekWks.reduce((s, w) => s + Number(w.mins || 0), 0);
+
+  const wkSessEl = document.getElementById('hl-week-sessions');
+  const wkMinsEl = document.getElementById('hl-week-mins');
+  if (wkSessEl) wkSessEl.textContent = `${weekWks.length} buổi`;
+  if (wkMinsEl) wkMinsEl.textContent = `${weekMins} phút`;
+
+  const listEl = document.getElementById('workout-list');
+  if (!listEl) return;
+  listEl.innerHTML = '';
+  if (!workouts.length) {
+    listEl.innerHTML = '<div class="empty-state">Chưa ghi buổi tập nào.</div>';
+    return;
+  }
+
+  workouts.slice(0, 25).forEach(w => {
+    const row = document.createElement('div');
+    row.className = 'expense-item';
+    row.innerHTML = `
+      <div>
+        <strong>${escapeHtml(w.sport)}</strong>
+        <div class="muted small">${w.date}${w.note ? ' • ' + escapeHtml(w.note) : ''}</div>
+      </div>
+      <div class="btn-group" style="align-items:center">
+        <span class="income-amount">${w.mins}p</span>
+        <button type="button" class="btn-delete-habit" title="Xoá">×</button>
+      </div>
+    `;
+    row.querySelector('.btn-delete-habit').addEventListener('click', () => {
+      state.health.workouts = state.health.workouts.filter(item => item.id !== w.id);
+      saveState();
+      renderHealthTab();
+    });
+    listEl.appendChild(row);
+  });
 }
 
 /* ============================================================
@@ -2126,6 +2258,7 @@ function renderAll() {
   renderThoughts();
   renderStudyLinks();
   renderFomoTab();
+  renderHealthTab();
   renderCalendarTab();
   renderJournalTab();
   renderProgressTab();
@@ -2579,6 +2712,42 @@ function initEvents() {
     if (document.visibilityState === 'visible' && getCloudEndpoint()) {
       syncSmart(true);
     }
+  });
+
+  // Health & Workouts Events
+  document.getElementById('health-metrics-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (!state.health) state.health = { ...DEFAULT_HEALTH, workouts: [] };
+    state.health.height = document.getElementById('hl-height').value.trim();
+    state.health.weight = document.getElementById('hl-weight').value.trim();
+    state.health.jump = document.getElementById('hl-jump').value.trim();
+    state.health.runKm = document.getElementById('hl-run-km').value.trim();
+    state.health.runMins = document.getElementById('hl-run-mins').value.trim();
+    state.health.otherPr = document.getElementById('hl-other-pr').value.trim();
+    saveState();
+    renderHealthTab();
+    showToast('💪 Đã lưu chỉ số sức khoẻ & đồng bộ Cloud!');
+  });
+
+  document.getElementById('workout-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const sport = document.getElementById('wk-sport').value;
+    const mins = Number(document.getElementById('wk-mins').value);
+    const note = document.getElementById('wk-note').value.trim();
+    if (!mins) return;
+    if (!state.health) state.health = { ...DEFAULT_HEALTH, workouts: [] };
+    if (!Array.isArray(state.health.workouts)) state.health.workouts = [];
+    state.health.workouts.unshift({
+      id: 'wk_' + Date.now(),
+      sport,
+      mins,
+      note,
+      date: getDateKey()
+    });
+    saveState();
+    e.target.reset();
+    renderHealthTab();
+    showToast(`🔥 Đã ghi ${sport} (${mins} phút)!`);
   });
 
   // Google Calendar Events

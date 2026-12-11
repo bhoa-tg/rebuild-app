@@ -858,6 +858,13 @@ body.has-wallpaper .nav-tabs {
   gap: 8px;
 }
 
+.input-group {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
 /* Buttons */
 .btn {
   border: 1px solid transparent;
