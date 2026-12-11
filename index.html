@@ -54,97 +54,66 @@
       </div>
     </header>
 
-    <!-- Coach Dynamic Banner (Game System Notice) -->
+    <!-- Coach Dynamic Banner -->
     <div id="coach-banner" class="coach-banner">
-      <span class="sys-tag">SYSTEM</span>
-      <p id="coach-message">Khởi động ngày mới — hoàn thành nhiệm vụ để nhận XP.</p>
+      <div class="coach-dot"></div>
+      <p id="coach-message">Bắt đầu từ 1 việc nhỏ ngay hôm nay.</p>
     </div>
 
-    <!-- Scalable Navigation Bar (Scrollable Pill Dock) -->
+    <!-- Scalable Navigation Bar (Scrollable Pill Dock for future features) -->
     <nav class="nav-tabs" role="tablist">
       <button class="nav-tab active" data-tab="today" role="tab" aria-selected="true">
-        <span>⚔️</span> Nhiệm vụ
+        <span>⚡</span> Hôm nay
       </button>
       <button class="nav-tab" data-tab="focus" role="tab" aria-selected="false">
-        <span>🧠</span> Luyện công
+        <span>🎯</span> Tập trung
       </button>
       <button class="nav-tab" data-tab="fomo" role="tab" aria-selected="false">
-        <span>🪙</span> Kho báu
+        <span>💰</span> Tài chính
       </button>
       <button class="nav-tab" data-tab="health" role="tab" aria-selected="false">
-        <span>🛡️</span> Thể chất
+        <span>💪</span> Sức khoẻ
       </button>
       <button class="nav-tab" data-tab="calendar" role="tab" aria-selected="false">
-        <span>🗺️</span> Bản đồ
+        <span>📅</span> Lịch
       </button>
       <button class="nav-tab" data-tab="journal" role="tab" aria-selected="false">
-        <span>📜</span> Biên niên
+        <span>📖</span> Nhật ký
       </button>
       <button class="nav-tab" data-tab="progress" role="tab" aria-selected="false">
-        <span>🏆</span> Thành tựu
+        <span>📈</span> Tiến độ
       </button>
       <button class="nav-tab" data-tab="coach" role="tab" aria-selected="false">
-        <span>🔮</span> Hệ thống
+        <span>🤖</span> Coach AI
       </button>
     </nav>
 
     <!-- Main Content -->
     <main class="main-content">
 
-      <!-- TAB 1: PLAYER HUD & DAILY QUESTS -->
+      <!-- TAB 1: TODAY -->
       <section id="tab-today" class="tab-panel active">
-        <!-- Main Character Profile Card -->
+        <!-- Personal Profile Hero Banner -->
         <div class="profile-hero-card">
           <div class="profile-cover" id="profile-cover">
-            <span id="player-rank-tag" class="rank-floating-badge">RANK E</span>
-            <button id="btn-change-cover" class="cover-edit-btn" title="Đổi ảnh bìa">📷 Ảnh bìa</button>
+            <button id="btn-change-cover" class="cover-edit-btn" title="Đổi ảnh bìa">📷 Đổi ảnh bìa</button>
           </div>
           <div class="profile-hero-body">
             <div class="profile-identity">
-              <div class="profile-avatar-wrap" id="btn-change-avatar" title="Đổi ảnh nhân vật">
-                <img id="profile-avatar-img" class="avatar-img hidden" alt="Nhân vật chính" />
+              <div class="profile-avatar-wrap" id="btn-change-avatar" title="Bấm để tải ảnh của bạn lên">
+                <img id="profile-avatar-img" class="avatar-img hidden" alt="Ảnh của bạn" />
                 <div id="profile-avatar-fallback" class="avatar-fallback">R</div>
                 <span class="avatar-cam-badge">📷</span>
               </div>
               <div class="profile-text">
                 <div class="profile-name-row">
-                  <h2 id="profile-display-name">Nhân vật chính</h2>
+                  <h2 id="profile-display-name">Chiến binh REBUILD</h2>
                   <span id="profile-level-pill" class="level-badge">LV.1 • 0 XP</span>
                 </div>
-                <p id="profile-mantra" class="profile-mantra">"Kỷ luật tạo nên tự do."</p>
-                <div class="hud-bars">
-                  <div class="hud-bar-row">
-                    <span class="hud-bar-label">XP</span>
-                    <div class="xp-bar-wrap">
-                      <div id="xp-bar-fill" class="xp-bar-fill" style="width: 0%"></div>
-                    </div>
-                    <span id="xp-bar-num" class="hud-bar-val">0/200</span>
-                  </div>
+                <p id="profile-mantra" class="profile-mantra">"Kỷ luật tạo nên tự do — Chỉn chu, tự tin, tập trung mỗi ngày."</p>
+                <div class="xp-bar-wrap" title="Tiến độ lên Level tiếp theo">
+                  <div id="xp-bar-fill" class="xp-bar-fill" style="width: 0%"></div>
                 </div>
-              </div>
-            </div>
-
-            <!-- 4 RPG Core Character Attributes -->
-            <div class="rpg-stats-grid">
-              <div class="rpg-stat-box">
-                <span class="rpg-stat-code">STR</span>
-                <strong id="stat-str">10</strong>
-                <small>Thể lực</small>
-              </div>
-              <div class="rpg-stat-box">
-                <span class="rpg-stat-code">INT</span>
-                <strong id="stat-int">10</strong>
-                <small>Trí tuệ</small>
-              </div>
-              <div class="rpg-stat-box">
-                <span class="rpg-stat-code">WIL</span>
-                <strong id="stat-wil">10</strong>
-                <small>Ý chí</small>
-              </div>
-              <div class="rpg-stat-box">
-                <span class="rpg-stat-code">GOLD</span>
-                <strong id="stat-gold">0đ</strong>
-                <small>Ví hiện có</small>
               </div>
             </div>
 
@@ -156,12 +125,12 @@
                 </svg>
                 <div class="score-ring-text">
                   <span id="today-percent">0%</span>
-                  <small>Quest</small>
+                  <small>Kỷ luật</small>
                 </div>
               </div>
 
               <div class="today-summary">
-                <h3 id="today-status-title">Nhiệm vụ hôm nay</h3>
+                <h3 id="today-status-title">Ngày mới</h3>
                 <p id="today-status-sub" class="hidden"></p>
                 <div class="mini-metrics">
                   <div class="mini-metric">
@@ -169,11 +138,11 @@
                     <strong id="today-done-count">0/5</strong>
                   </div>
                   <div class="mini-metric">
-                    <span class="label">Luyện công</span>
+                    <span class="label">Tập trung</span>
                     <strong id="today-focus-mins">0 phút</strong>
                   </div>
                   <div class="mini-metric">
-                    <span class="label">Đã chi</span>
+                    <span class="label">Chi tiêu</span>
                     <strong id="today-spent">0đ</strong>
                   </div>
                 </div>
@@ -182,11 +151,11 @@
           </div>
         </div>
 
-        <!-- Daily Quests Checklist -->
+        <!-- Core Habits Checklist -->
         <div class="card">
           <div class="card-header">
-            <h3>⚔️ Nhiệm vụ hàng ngày</h3>
-            <button id="btn-add-habit" class="btn btn-ghost btn-sm">+ Nhiệm vụ</button>
+            <h3>Thói quen hôm nay</h3>
+            <button id="btn-add-habit" class="btn btn-ghost btn-sm">+ Thêm</button>
           </div>
 
           <div id="habits-list" class="habits-list"></div>
@@ -659,15 +628,6 @@
               <span class="muted small">100%</span>
             </div>
           </div>
-        </div>
-
-        <!-- Achievements Card -->
-        <div class="card">
-          <div class="card-header">
-            <h3>🏆 Huy hiệu Thành tựu</h3>
-            <span id="ach-count-label" class="muted small">0/7</span>
-          </div>
-          <div id="achievements-grid" class="achievements-grid"></div>
         </div>
 
         <!-- Per-Habit Streaks -->

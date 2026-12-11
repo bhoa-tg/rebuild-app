@@ -272,76 +272,19 @@ function uiPrompt(opts) {
 }
 
 /* ============================================================
-   PROFILE, AVATAR, COVER, THEME, RPG LEVEL & PLAYER STATS
+   PROFILE, AVATAR, COVER, THEME & XP LEVEL
    ============================================================ */
-let lastKnownLevel = null;
-
-function getRankInfo(level) {
-  if (level >= 21) return { code: 'RANK S', title: 'Huyền thoại' };
-  if (level >= 15) return { code: 'RANK A', title: 'Đại cao thủ' };
-  if (level >= 10) return { code: 'RANK B', title: 'Tinh anh' };
-  if (level >= 6) return { code: 'RANK C', title: 'Chiến binh' };
-  if (level >= 3) return { code: 'RANK D', title: 'Tập sự' };
-  return { code: 'RANK E', title: 'Tân binh' };
-}
-
 function calcXPAndLevel() {
   let xp = 0;
   Object.values(state.logs).forEach(log => {
-    xp += (Array.isArray(log.completed) ? log.completed.length : 0) * 20;
+    xp += (log.completed ? log.completed.length : 0) * 20;
     xp += (log.focusSessions || 0) * 30;
   });
   xp += state.fomo.filter(i => i.status === 'skipped').length * 25;
-  xp += (state.health?.workouts?.length || 0) * 30;
-  xp += (state.journals?.length || 0) * 20;
-  xp += (state.debts || []).filter(d => Number(d.total || 0) > 0 && Number(d.paid || 0) >= Number(d.total || 0)).length * 50;
-
   const xpPerLevel = 200;
   const level = Math.floor(xp / xpPerLevel) + 1;
-  const inLevelXp = xp % xpPerLevel;
-  const progressPct = Math.round((inLevelXp / xpPerLevel) * 100);
-  const rank = getRankInfo(level);
-  return { xp, level, inLevelXp, xpPerLevel, progressPct, rank };
-}
-
-function calcRPGStats() {
-  const h = state.health || DEFAULT_HEALTH;
-  const workouts = Array.isArray(h.workouts) ? h.workouts : [];
-  let totalFocusSessions = 0;
-  let totalHabitsDone = 0;
-  Object.values(state.logs).forEach(l => {
-    totalFocusSessions += (l.focusSessions || 0);
-    totalHabitsDone += (Array.isArray(l.completed) ? l.completed.length : 0);
-  });
-  const fomoWins = state.fomo.filter(i => i.status === 'skipped').length;
-  const streak = calcOverallStreak();
-
-  const str = 10 + workouts.length * 3 + (Number(h.jump) ? Math.floor(Number(h.jump) / 30) : 0) + (Number(h.runKm) ? Math.floor(Number(h.runKm)) : 0);
-  const intel = 10 + totalFocusSessions * 3 + (state.journals?.length || 0) * 2;
-  const wil = 10 + streak * 4 + fomoWins * 3 + Math.floor(totalHabitsDone / 2);
-
-  const totalIn = state.expenses.filter(e => e.type === 'in').reduce((s, e) => s + Number(e.amount || 0), 0);
-  const totalOut = state.expenses.filter(e => (e.type || 'out') === 'out').reduce((s, e) => s + Number(e.amount || 0), 0);
-  const gold = totalIn - totalOut;
-
-  return { str, intel, wil, gold };
-}
-
-function spawnFloatingXP(amount, extra = '') {
-  const pop = document.createElement('div');
-  pop.className = 'xp-float';
-  pop.textContent = `+${amount} XP${extra ? ' • ' + extra : ''}`;
-  document.body.appendChild(pop);
-  setTimeout(() => pop.remove(), 1300);
-}
-
-function checkLevelUp(currentLevel, rank) {
-  if (lastKnownLevel !== null && currentLevel > lastKnownLevel) {
-    playSoftChime(523, 0.14);
-    setTimeout(() => playSoftChime(784, 0.22), 140);
-    showToast(`🎉 LEVEL UP! Chào mừng lên LV.${currentLevel} (${rank.code} • ${rank.title})!`);
-  }
-  lastKnownLevel = currentLevel;
+  const progressPct = Math.round(((xp % xpPerLevel) / xpPerLevel) * 100);
+  return { xp, level, progressPct };
 }
 
 function renderProfile() {
@@ -350,30 +293,14 @@ function renderProfile() {
 
   const displayName = p.name || DEFAULT_PROFILE.name;
   const initial = displayName.trim().charAt(0).toUpperCase() || 'R';
-  const { xp, level, inLevelXp, xpPerLevel, progressPct, rank } = calcXPAndLevel();
-  const stats = calcRPGStats();
-
-  checkLevelUp(level, rank);
+  const { xp, level, progressPct } = calcXPAndLevel();
 
   document.getElementById('header-brand-name').textContent = displayName;
   document.getElementById('header-level-badge').textContent = `LV.${level}`;
   document.getElementById('profile-display-name').textContent = displayName;
-  document.getElementById('profile-level-pill').textContent = `LV.${level} • ${rank.title}`;
+  document.getElementById('profile-level-pill').textContent = `LV.${level} • ${xp} XP`;
   document.getElementById('profile-mantra').textContent = `"${p.mantra || DEFAULT_PROFILE.mantra}"`;
   document.getElementById('xp-bar-fill').style.width = `${progressPct}%`;
-  const xpNumEl = document.getElementById('xp-bar-num');
-  if (xpNumEl) xpNumEl.textContent = `${inLevelXp}/${xpPerLevel}`;
-  const rankTag = document.getElementById('player-rank-tag');
-  if (rankTag) rankTag.textContent = `${rank.code} • ${rank.title}`;
-
-  const strEl = document.getElementById('stat-str');
-  const intEl = document.getElementById('stat-int');
-  const wilEl = document.getElementById('stat-wil');
-  const goldEl = document.getElementById('stat-gold');
-  if (strEl) strEl.textContent = stats.str;
-  if (intEl) intEl.textContent = stats.intel;
-  if (wilEl) wilEl.textContent = stats.wil;
-  if (goldEl) goldEl.textContent = (stats.gold < 0 ? '-' : '') + formatVND(Math.abs(stats.gold));
 
   // Avatar (Header + Hero)
   const hImg = document.getElementById('header-avatar-img');
@@ -829,7 +756,6 @@ function toggleHabit(habitId) {
   } else {
     log.completed.push(habitId);
     playSoftChime(580, 0.08);
-    spawnFloatingXP(20, 'WIL');
   }
   saveState();
   renderAll();
@@ -1536,49 +1462,6 @@ function renderProgressTab() {
     box.title = `${key}: ${pct}% kỷ luật`;
     box.textContent = d.getDate();
     heatEl.appendChild(box);
-  }
-
-  // Achievements Grid
-  const achGrid = document.getElementById('achievements-grid');
-  const achLabel = document.getElementById('ach-count-label');
-  if (achGrid) {
-    let totalDone = 0;
-    let totalFocusMins = 0;
-    Object.values(state.logs).forEach(l => {
-      totalDone += (Array.isArray(l.completed) ? l.completed.length : 0);
-      totalFocusMins += (l.focusMinutes || 0);
-    });
-    const streak = calcOverallStreak();
-    const fomoWins = state.fomo.filter(i => i.status === 'skipped').length;
-    const workouts = state.health?.workouts?.length || 0;
-    const journals = state.journals?.length || 0;
-    const debtsPaid = (state.debts || []).filter(d => Number(d.total || 0) > 0 && Number(d.paid || 0) >= Number(d.total || 0)).length;
-
-    const badges = [
-      { icon: '🌅', title: 'Khởi hành', desc: 'Xong nhiệm vụ đầu', ok: totalDone >= 1 },
-      { icon: '🔥', title: 'Bất bại 3 ngày', desc: 'Chuỗi ≥ 3 ngày', ok: streak >= 3 },
-      { icon: '🧠', title: 'Học giả', desc: 'Luyện công ≥ 120p', ok: totalFocusMins >= 120 },
-      { icon: '🏐', title: 'Chiến thần sân bóng', desc: 'Tập ≥ 3 buổi', ok: workouts >= 3 },
-      { icon: '🛡️', title: 'Kháng cám dỗ', desc: 'Thắng FOMO ≥ 1 lần', ok: fomoWins >= 1 },
-      { icon: '📜', title: 'Người ghi sử', desc: 'Viết ≥ 1 biên niên', ok: journals >= 1 },
-      { icon: '👑', title: 'Diệt Boss Nợ', desc: 'Trả hết ≥ 1 khoản nợ', ok: debtsPaid >= 1 }
-    ];
-
-    const unlockedCount = badges.filter(b => b.ok).length;
-    if (achLabel) achLabel.textContent = `${unlockedCount}/${badges.length}`;
-    achGrid.innerHTML = '';
-    badges.forEach(b => {
-      const el = document.createElement('div');
-      el.className = `ach-card ${b.ok ? 'unlocked' : ''}`;
-      el.innerHTML = `
-        <span class="ach-icon">${b.icon}</span>
-        <div class="ach-info">
-          <strong>${b.title}</strong>
-          <small>${b.desc}</small>
-        </div>
-      `;
-      achGrid.appendChild(el);
-    });
   }
 
   // Per-habit streaks
@@ -2896,8 +2779,6 @@ function initEvents() {
     saveState();
     e.target.reset();
     renderHealthTab();
-    renderProfile();
-    spawnFloatingXP(30, 'STR');
     showToast(`🔥 Đã ghi ${sport} (${mins} phút)!`);
   });
 
