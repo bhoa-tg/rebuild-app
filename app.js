@@ -1,0 +1,1547 @@
+/* ============================================================
+   REBUILD — Personal Discipline & Transformation OS
+   100% LocalStorage, zero backend, works offline.
+   ============================================================ */
+
+const STORAGE_KEY = 'rebuild_os_v1';
+const GEMINI_KEY_STORAGE = 'rebuild_gemini_key_v1';
+const GEMINI_MODEL_STORAGE = 'rebuild_gemini_model_v1';
+const CLOUD_URL_STORAGE = 'rebuild_cloud_url_v1';
+const CLOUD_CODE_STORAGE = 'rebuild_cloud_code_v1';
+
+const DEFAULT_HABITS = [
+  {
+    id: 'sleep',
+    emoji: '🌙',
+    title: 'Ngủ trước 23:00',
+    desc: 'Không mang điện thoại lên giường — nạp đủ giấc cho não học cả ngày'
+  },
+  {
+    id: 'social',
+    emoji: '📱',
+    title: 'Kiểm soát Social Media',
+    desc: 'FB / IG / TikTok dưới 45 phút, không lướt vô thức lúc học'
+  },
+  {
+    id: 'nosnack',
+    emoji: '🥗',
+    title: 'Không ăn vặt & Không ăn đêm',
+    desc: 'Đói tối uống nước lọc hoặc sữa không đường'
+  },
+  {
+    id: 'sport',
+    emoji: '🏐',
+    title: 'Bóng chuyền / Tập luyện',
+    desc: 'Vận động đổ mồ hôi để xả stress và cải thiện vóc dáng'
+  },
+  {
+    id: 'appearance',
+    emoji: '✨',
+    title: 'Ngoại hình chỉn chu',
+    desc: 'Gọn gàng, vệ sinh/skincare, giữ tư thế tự tin'
+  }
+];
+
+function getDateKey(date = new Date()) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function getPastDateKey(daysAgo) {
+  const d = new Date();
+  d.setDate(d.getDate() - daysAgo);
+  return getDateKey(d);
+}
+
+function formatVND(amount) {
+  return new Intl.NumberFormat('vi-VN').format(amount || 0) + 'đ';
+}
+
+const DEFAULT_PROFILE = {
+  name: 'Chiến binh REBUILD',
+  mantra: 'Kỷ luật tạo nên tự do — Chỉn chu, tự tin, tập trung mỗi ngày.',
+  theme: 'emerald',
+  avatar: '',
+  cover: ''
+};
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      return {
+        habits: Array.isArray(parsed.habits) && parsed.habits.length ? parsed.habits : [...DEFAULT_HABITS],
+        logs: normalizeLogs(parsed.logs),
+        thoughts: Array.isArray(parsed.thoughts) ? parsed.thoughts : [],
+        fomo: Array.isArray(parsed.fomo) ? parsed.fomo : [],
+        expenses: Array.isArray(parsed.expenses) ? parsed.expenses : [],
+        chatHistory: Array.isArray(parsed.chatHistory) ? parsed.chatHistory : [],
+        profile: { ...DEFAULT_PROFILE, ...(parsed.profile || {}) },
+        updatedAt: parsed.updatedAt || 0
+      };
+    }
+  } catch (e) {
+    console.error('Failed to load state:', e);
+  }
+  return {
+    habits: [...DEFAULT_HABITS],
+    logs: {},
+    thoughts: [],
+    fomo: [],
+    expenses: [],
+    chatHistory: [],
+    profile: { ...DEFAULT_PROFILE },
+    updatedAt: 0
+  };
+}
+
+let state = loadState();
+let cloudSyncTimer = null;
+
+function saveState(skipCloud = false) {
+  if (!skipCloud) {
+    state.updatedAt = Date.now();
+  }
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  if (!skipCloud && getCloudEndpoint()) {
+    clearTimeout(cloudSyncTimer);
+    setSyncBadge('syncing', 'Đang lưu...');
+    cloudSyncTimer = setTimeout(() => {
+      syncPush(true);
+    }, 1200);
+  }
+}
+
+function getDayLog(dateKey = getDateKey()) {
+  if (!state.logs[dateKey]) {
+    state.logs[dateKey] = {
+      completed: [],
+      mood: 0,
+      note: '',
+      focusMinutes: 0,
+      focusSessions: 0
+    };
+  }
+  if (!Array.isArray(state.logs[dateKey].completed)) {
+    state.logs[dateKey].completed = [];
+  }
+  return state.logs[dateKey];
+}
+
+function normalizeLogs(logsObj) {
+  const out = {};
+  if (!logsObj || typeof logsObj !== 'object') return out;
+  Object.keys(logsObj).forEach(k => {
+    const l = logsObj[k] || {};
+    out[k] = {
+      completed: Array.isArray(l.completed) ? l.completed : [],
+      mood: l.mood || 0,
+      note: l.note || '',
+      focusMinutes: l.focusMinutes || 0,
+      focusSessions: l.focusSessions || 0
+    };
+  });
+  return out;
+}
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => el.classList.remove('show'), 2600);
+}
+
+/* ============================================================
+   PROFILE, AVATAR, COVER, THEME & XP LEVEL
+   ============================================================ */
+function calcXPAndLevel() {
+  let xp = 0;
+  Object.values(state.logs).forEach(log => {
+    xp += (log.completed ? log.completed.length : 0) * 20;
+    xp += (log.focusSessions || 0) * 30;
+  });
+  xp += state.fomo.filter(i => i.status === 'skipped').length * 25;
+  const xpPerLevel = 200;
+  const level = Math.floor(xp / xpPerLevel) + 1;
+  const progressPct = Math.round(((xp % xpPerLevel) / xpPerLevel) * 100);
+  return { xp, level, progressPct };
+}
+
+function renderProfile() {
+  const p = state.profile || DEFAULT_PROFILE;
+  document.documentElement.setAttribute('data-theme', p.theme || 'emerald');
+
+  const displayName = p.name || DEFAULT_PROFILE.name;
+  const initial = displayName.trim().charAt(0).toUpperCase() || 'R';
+  const { xp, level, progressPct } = calcXPAndLevel();
+
+  document.getElementById('header-brand-name').textContent = displayName;
+  document.getElementById('header-level-badge').textContent = `LV.${level}`;
+  document.getElementById('profile-display-name').textContent = displayName;
+  document.getElementById('profile-level-pill').textContent = `LV.${level} • ${xp} XP`;
+  document.getElementById('profile-mantra').textContent = `"${p.mantra || DEFAULT_PROFILE.mantra}"`;
+  document.getElementById('xp-bar-fill').style.width = `${progressPct}%`;
+
+  // Avatar (Header + Hero)
+  const hImg = document.getElementById('header-avatar-img');
+  const hFb = document.getElementById('header-avatar-fallback');
+  const pImg = document.getElementById('profile-avatar-img');
+  const pFb = document.getElementById('profile-avatar-fallback');
+
+  if (p.avatar) {
+    hImg.src = p.avatar;
+    hImg.classList.remove('hidden');
+    hFb.classList.add('hidden');
+    pImg.src = p.avatar;
+    pImg.classList.remove('hidden');
+    pFb.classList.add('hidden');
+  } else {
+    hImg.classList.add('hidden');
+    hFb.classList.remove('hidden');
+    hFb.textContent = initial;
+    pImg.classList.add('hidden');
+    pFb.classList.remove('hidden');
+    pFb.textContent = initial;
+  }
+
+  // Cover
+  const coverEl = document.getElementById('profile-cover');
+  if (p.cover) {
+    coverEl.style.backgroundImage = `url(${p.cover})`;
+  } else {
+    coverEl.style.backgroundImage = '';
+  }
+}
+
+function compressImage(file, maxW, maxH, quality = 0.82) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        let w = img.width;
+        let h = img.height;
+        const ratio = Math.min(maxW / w, maxH / h, 1);
+        w = Math.round(w * ratio);
+        h = Math.round(h * ratio);
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.onerror = reject;
+      img.src = reader.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+function openProfileModal() {
+  const p = state.profile || DEFAULT_PROFILE;
+  document.getElementById('input-profile-name').value = p.name || '';
+  document.getElementById('input-profile-mantra').value = p.mantra || '';
+  document.querySelectorAll('#theme-picker .theme-dot').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.theme === (p.theme || 'emerald'));
+  });
+  document.getElementById('profile-modal').classList.remove('hidden');
+}
+
+function closeProfileModal() {
+  document.getElementById('profile-modal').classList.add('hidden');
+}
+
+/* ============================================================
+   CLOUD SYNC (FIREBASE REALTIME DATABASE — PC / iPhone / iPad)
+   ============================================================ */
+function hashSyncCode(str) {
+  // Deterministic dual-32-bit FNV-1a hash (works on file:// & https://)
+  let h1 = 0x811c9dc5;
+  let h2 = 0x01000193;
+  for (let i = 0; i < str.length; i++) {
+    const c = str.charCodeAt(i);
+    h1 ^= c;
+    h1 = Math.imul(h1, 0x01000193);
+    h2 ^= c + i;
+    h2 = Math.imul(h2, 0x85ebca6b);
+  }
+  return 'u_' + (h1 >>> 0).toString(16).padStart(8, '0') + (h2 >>> 0).toString(16).padStart(8, '0');
+}
+
+function getCloudEndpoint() {
+  const rawUrl = (localStorage.getItem(CLOUD_URL_STORAGE) || '').trim().replace(/\/+$/, '');
+  const code = (localStorage.getItem(CLOUD_CODE_STORAGE) || '').trim();
+  if (!rawUrl || code.length < 6) return null;
+  const bucket = hashSyncCode(code);
+  return `${rawUrl}/rebuild_sync/${bucket}.json`;
+}
+
+function setSyncBadge(status, label) {
+  const pill = document.getElementById('btn-open-sync');
+  const textEl = document.getElementById('header-sync-label');
+  const modalStatus = document.getElementById('sync-modal-status');
+  if (!pill || !textEl) return;
+  pill.classList.remove('synced', 'error');
+  if (status === 'synced') pill.classList.add('synced');
+  if (status === 'error') pill.classList.add('error');
+  textEl.textContent = label;
+  if (modalStatus) {
+    if (status === 'synced') modalStatus.textContent = `✅ ${label} (${new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })})`;
+    else if (status === 'error') modalStatus.textContent = `⚠️ ${label}`;
+    else if (status === 'syncing') modalStatus.textContent = `🔄 ${label}`;
+    else modalStatus.textContent = 'Chưa kết nối Cloud';
+  }
+}
+
+async function syncPush(silent = false) {
+  const endpoint = getCloudEndpoint();
+  if (!endpoint) {
+    if (!silent) showToast('Vui lòng nhập Firebase URL và Mã đồng bộ trước!');
+    return false;
+  }
+  setSyncBadge('syncing', 'Đang đẩy...');
+  try {
+    const res = await fetch(endpoint, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(state)
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    setSyncBadge('synced', 'Đã đồng bộ');
+    if (!silent) showToast('☁️ Đã đẩy dữ liệu lên Cloud thành công!');
+    return true;
+  } catch (err) {
+    setSyncBadge('error', 'Lỗi Sync');
+    if (!silent) showToast(`⚠️ Lỗi đồng bộ Cloud: ${err.message}`);
+    return false;
+  }
+}
+
+async function syncPull(silent = false) {
+  const endpoint = getCloudEndpoint();
+  if (!endpoint) {
+    if (!silent) showToast('Vui lòng nhập Firebase URL và Mã đồng bộ trước!');
+    return false;
+  }
+  setSyncBadge('syncing', 'Đang tải...');
+  try {
+    const res = await fetch(endpoint);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const cloudData = await res.json();
+    if (!cloudData || !cloudData.habits) {
+      setSyncBadge('synced', 'Cloud trống');
+      if (!silent) showToast('Cloud chưa có dữ liệu — bấm Đẩy lên Cloud để khởi tạo!');
+      return false;
+    }
+    state = {
+      habits: Array.isArray(cloudData.habits) && cloudData.habits.length ? cloudData.habits : [...DEFAULT_HABITS],
+      logs: normalizeLogs(cloudData.logs),
+      thoughts: Array.isArray(cloudData.thoughts) ? cloudData.thoughts : [],
+      fomo: Array.isArray(cloudData.fomo) ? cloudData.fomo : [],
+      expenses: Array.isArray(cloudData.expenses) ? cloudData.expenses : [],
+      chatHistory: Array.isArray(cloudData.chatHistory) ? cloudData.chatHistory : [],
+      profile: { ...DEFAULT_PROFILE, ...(cloudData.profile || {}) },
+      updatedAt: cloudData.updatedAt || Date.now()
+    };
+    saveState(true);
+    renderAll();
+    setSyncBadge('synced', 'Đã đồng bộ');
+    if (!silent) showToast('☁️ Đã tải dữ liệu mới nhất từ Cloud!');
+    return true;
+  } catch (err) {
+    setSyncBadge('error', 'Lỗi Sync');
+    if (!silent) showToast(`⚠️ Không tải được từ Cloud: ${err.message}`);
+    return false;
+  }
+}
+
+async function syncSmart(silent = true) {
+  const endpoint = getCloudEndpoint();
+  if (!endpoint) {
+    setSyncBadge('idle', 'Cloud Sync');
+    return;
+  }
+  setSyncBadge('syncing', 'Đang đồng bộ...');
+  try {
+    const res = await fetch(endpoint);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const cloudData = await res.json();
+    const cloudTime = cloudData?.updatedAt || 0;
+    const localTime = state.updatedAt || 0;
+
+    if (cloudData && cloudData.habits && cloudTime > localTime) {
+      state = {
+        habits: Array.isArray(cloudData.habits) && cloudData.habits.length ? cloudData.habits : [...DEFAULT_HABITS],
+        logs: normalizeLogs(cloudData.logs),
+        thoughts: Array.isArray(cloudData.thoughts) ? cloudData.thoughts : [],
+        fomo: Array.isArray(cloudData.fomo) ? cloudData.fomo : [],
+        expenses: Array.isArray(cloudData.expenses) ? cloudData.expenses : [],
+        chatHistory: Array.isArray(cloudData.chatHistory) ? cloudData.chatHistory : [],
+        profile: { ...DEFAULT_PROFILE, ...(cloudData.profile || {}) },
+        updatedAt: cloudTime
+      };
+      saveState(true);
+      renderAll();
+      setSyncBadge('synced', 'Đã đồng bộ');
+      if (!silent) showToast('☁️ Đã cập nhật dữ liệu mới nhất từ Cloud!');
+    } else {
+      await syncPush(silent);
+    }
+  } catch (err) {
+    setSyncBadge('error', 'Lỗi Sync');
+    if (!silent) showToast(`⚠️ Lỗi kết nối Firebase: ${err.message}`);
+  }
+}
+
+function openSyncModal() {
+  document.getElementById('input-firebase-url').value = localStorage.getItem(CLOUD_URL_STORAGE) || '';
+  document.getElementById('input-sync-code').value = localStorage.getItem(CLOUD_CODE_STORAGE) || '';
+  document.getElementById('sync-modal').classList.remove('hidden');
+}
+
+function closeSyncModal() {
+  document.getElementById('sync-modal').classList.add('hidden');
+}
+
+/* ============================================================
+   COACH BANNER & HEADER
+   ============================================================ */
+function renderHeaderAndBanner() {
+  const now = new Date();
+  const days = ['Chủ Nhật', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'];
+  const dateStr = `${days[now.getDay()]}, ${now.getDate()}/${now.getMonth() + 1}/${now.getFullYear()}`;
+  document.getElementById('today-date-label').textContent = dateStr;
+
+  const overallStreak = calcOverallStreak();
+  document.getElementById('header-streak').textContent = `${overallStreak} ngày`;
+
+  const savedTotal = state.fomo
+    .filter(item => item.status === 'skipped')
+    .reduce((sum, item) => sum + Number(item.price || 0), 0);
+  document.getElementById('header-saved').textContent = formatVND(savedTotal);
+
+  const hour = now.getHours();
+  const min = now.getMinutes();
+  const banner = document.getElementById('coach-banner');
+  const msgEl = document.getElementById('coach-message');
+  banner.classList.remove('warning');
+
+  if (hour >= 22 && (hour > 22 || min >= 30)) {
+    banner.classList.add('warning');
+    msgEl.textContent = '⏰ Đã qua 22:30! Chuẩn bị cất điện thoại xa giường để ngủ trước 23:00 — thắng buổi tối là thắng ngày mai.';
+  } else if (hour < 8) {
+    msgEl.textContent = '🌅 Chào buổi sáng! Một cốc nước lọc, chỉnh trang gọn gàng và bắt đầu ngày mới thật tập trung nhé.';
+  } else if (hour < 17) {
+    msgEl.textContent = '🎯 Đang trong khung giờ học tập. Bật Focus Mode 40/10 và dùng Bãi đỗ suy nghĩ nếu bị phân tâm!';
+  } else {
+    msgEl.textContent = '🏐 Buổi tối rồi! Đừng quên vận động/thể thao, tránh ăn vặt và dành 30 giây check-in cuối ngày.';
+  }
+}
+
+/* ============================================================
+   HABITS & STREAKS
+   ============================================================ */
+function calcDayPercent(dateKey) {
+  const log = state.logs[dateKey];
+  if (!log || !state.habits.length) return 0;
+  const validIds = new Set(state.habits.map(h => h.id));
+  const doneCount = (log.completed || []).filter(id => validIds.has(id)).length;
+  return Math.round((doneCount / state.habits.length) * 100);
+}
+
+function calcOverallStreak() {
+  let streak = 0;
+  const todayPct = calcDayPercent(getDateKey());
+  let startOffset = todayPct >= 80 ? 0 : 1;
+  for (let i = startOffset; i < 365; i++) {
+    if (calcDayPercent(getPastDateKey(i)) >= 80) {
+      streak++;
+    } else {
+      break;
+    }
+  }
+  return streak;
+}
+
+function calcHabitStreak(habitId) {
+  let streak = 0;
+  const todayLog = state.logs[getDateKey()];
+  const doneToday = todayLog && Array.isArray(todayLog.completed) && todayLog.completed.includes(habitId);
+  let startOffset = doneToday ? 0 : 1;
+  for (let i = startOffset; i < 365; i++) {
+    const log = state.logs[getPastDateKey(i)];
+    if (log && Array.isArray(log.completed) && log.completed.includes(habitId)) {
+      streak++;
+    } else {
+      break;
+    }
+  }
+  return streak;
+}
+
+function renderTodayTab() {
+  const todayKey = getDateKey();
+  const log = getDayLog(todayKey);
+  const validIds = new Set(state.habits.map(h => h.id));
+  const doneCount = log.completed.filter(id => validIds.has(id)).length;
+  const total = state.habits.length;
+  const pct = total ? Math.round((doneCount / total) * 100) : 0;
+
+  // Ring
+  const circumference = 2 * Math.PI * 52;
+  const ring = document.getElementById('today-ring-fg');
+  ring.style.strokeDashoffset = circumference - (pct / 100) * circumference;
+  document.getElementById('today-percent').textContent = `${pct}%`;
+
+  // Status text
+  const titleEl = document.getElementById('today-status-title');
+  const subEl = document.getElementById('today-status-sub');
+  if (pct === 100) {
+    titleEl.textContent = '🔥 Ngày hoàn hảo! Đỉnh cao kỷ luật!';
+    subEl.textContent = 'Bạn đã chiến thắng phiên bản cũ của chính mình hôm nay.';
+  } else if (pct >= 80) {
+    titleEl.textContent = '💪 Tuyệt vời! Đã giữ vững chuỗi kỷ luật!';
+    subEl.textContent = 'Chỉ còn 1 chút nữa là đạt 100% hôm nay.';
+  } else if (pct > 0) {
+    titleEl.textContent = '⚡ Đang vào guồng — tiếp tục nhé!';
+    subEl.textContent = 'Từng hành động nhỏ đang tái lập trình lại não bộ của bạn.';
+  } else {
+    titleEl.textContent = 'Sẵn sàng chinh phục ngày mới!';
+    subEl.textContent = 'Hoàn thành ít nhất 80% các mục cốt lõi để nối dài chuỗi kỷ luật.';
+  }
+
+  // Mini metrics
+  document.getElementById('today-done-count').textContent = `${doneCount}/${total}`;
+  document.getElementById('today-focus-mins').textContent = `${log.focusMinutes || 0} phút`;
+  const todaySpent = state.expenses
+    .filter(e => e.date === todayKey)
+    .reduce((sum, e) => sum + Number(e.amount || 0), 0);
+  document.getElementById('today-spent').textContent = formatVND(todaySpent);
+
+  // Habits list
+  const listEl = document.getElementById('habits-list');
+  listEl.innerHTML = '';
+  state.habits.forEach(habit => {
+    const isDone = log.completed.includes(habit.id);
+    const hStreak = calcHabitStreak(habit.id);
+    const div = document.createElement('div');
+    div.className = `habit-item ${isDone ? 'done' : ''}`;
+    div.innerHTML = `
+      <div class="habit-left">
+        <div class="habit-check">${isDone ? '✓' : ''}</div>
+        <span class="habit-emoji">${habit.emoji}</span>
+        <div class="habit-info">
+          <strong>${escapeHtml(habit.title)}</strong>
+          ${habit.desc ? `<small>${escapeHtml(habit.desc)}</small>` : ''}
+        </div>
+      </div>
+      <div class="habit-right">
+        <span class="habit-streak-tag">🔥 ${hStreak}d</span>
+        <button type="button" class="btn-delete-habit" title="Xoá thói quen" data-id="${habit.id}">×</button>
+      </div>
+    `;
+    div.addEventListener('click', (e) => {
+      if (e.target.closest('.btn-delete-habit')) {
+        e.stopPropagation();
+        if (confirm(`Xoá thói quen "${habit.title}"?`)) {
+          state.habits = state.habits.filter(h => h.id !== habit.id);
+          saveState();
+          renderAll();
+        }
+        return;
+      }
+      toggleHabit(habit.id);
+    });
+    listEl.appendChild(div);
+  });
+
+  // Mood & Note
+  document.querySelectorAll('.mood-btn').forEach(btn => {
+    btn.classList.toggle('active', Number(btn.dataset.mood) === Number(log.mood));
+  });
+  const noteEl = document.getElementById('daily-note');
+  if (document.activeElement !== noteEl) {
+    noteEl.value = log.note || '';
+  }
+}
+
+function toggleHabit(habitId) {
+  const log = getDayLog();
+  const idx = log.completed.indexOf(habitId);
+  if (idx >= 0) {
+    log.completed.splice(idx, 1);
+  } else {
+    log.completed.push(habitId);
+    playSoftChime(580, 0.08);
+  }
+  saveState();
+  renderAll();
+}
+
+function copyCoachReport() {
+  const todayKey = getDateKey();
+  const log = getDayLog(todayKey);
+  const pct = calcDayPercent(todayKey);
+  const moodMap = { 1: '😫 (1/5)', 2: '😕 (2/5)', 3: '🙂 (3/5)', 4: '💪 (4/5)', 5: '🔥 (5/5)' };
+  const lines = [
+    `📋 CHECK-IN NGÀY ${todayKey} (Điểm kỷ luật: ${pct}%)`,
+    ...state.habits.map(h => `${log.completed.includes(h.id) ? '✅' : '⬜'} ${h.title}`),
+    `🎯 Tập trung: ${log.focusMinutes || 0} phút (${log.focusSessions || 0} phiên)`,
+    `⚡ Năng lượng: ${moodMap[log.mood] || 'Chưa chọn'}`,
+    `📝 Ghi chú: ${log.note ? log.note.trim() : '(Trống)'}`
+  ];
+  navigator.clipboard.writeText(lines.join('\n')).then(() => {
+    showToast('Đã copy báo cáo! Dán vào khung chat gửi Coach nhé 💪');
+  }).catch(() => {
+    showToast('Không copy tự động được — hãy kiểm tra quyền trình duyệt.');
+  });
+}
+
+/* ============================================================
+   FOCUS MODE (POMODORO + AMBIENT NOISE + THOUGHT PARKING)
+   ============================================================ */
+const timer = {
+  workMins: 40,
+  breakMins: 10,
+  isBreak: false,
+  remainingSec: 40 * 60,
+  totalSec: 40 * 60,
+  running: false,
+  interval: null
+};
+
+function renderTimer() {
+  const m = String(Math.floor(timer.remainingSec / 60)).padStart(2, '0');
+  const s = String(timer.remainingSec % 60).padStart(2, '0');
+  document.getElementById('timer-clock').textContent = `${m}:${s}`;
+
+  const circumference = 2 * Math.PI * 88;
+  const progress = timer.totalSec ? (timer.totalSec - timer.remainingSec) / timer.totalSec : 0;
+  const ring = document.getElementById('timer-ring-fg');
+  ring.style.strokeDashoffset = circumference * progress;
+  ring.style.stroke = timer.isBreak ? 'var(--emerald)' : 'var(--cyan)';
+
+  const badge = document.getElementById('focus-mode-badge');
+  badge.textContent = timer.isBreak ? 'Nghỉ giải lao' : 'Đang học';
+  badge.className = `badge ${timer.isBreak ? 'badge-emerald' : 'badge-cyan'}`;
+
+  document.getElementById('timer-session-label').textContent = timer.isBreak
+    ? 'Thả lỏng, uống nước, tránh cầm điện thoại'
+    : 'Phiên tập trung sâu';
+
+  document.getElementById('btn-timer-toggle').textContent = timer.running ? '⏸ Tạm dừng' : '▶ Bắt đầu';
+  const log = getDayLog();
+  document.getElementById('focus-sessions-count').textContent = log.focusSessions || 0;
+}
+
+function toggleTimer() {
+  if (timer.running) {
+    clearInterval(timer.interval);
+    timer.running = false;
+  } else {
+    timer.running = true;
+    timer.interval = setInterval(() => {
+      if (timer.remainingSec > 0) {
+        timer.remainingSec--;
+        renderTimer();
+      } else {
+        onTimerComplete();
+      }
+    }, 1000);
+  }
+  renderTimer();
+}
+
+function onTimerComplete() {
+  clearInterval(timer.interval);
+  timer.running = false;
+  playSoftChime(740, 0.25);
+
+  if (!timer.isBreak) {
+    const log = getDayLog();
+    log.focusMinutes = (log.focusMinutes || 0) + timer.workMins;
+    log.focusSessions = (log.focusSessions || 0) + 1;
+    saveState();
+    showToast(`🎉 Hoàn thành ${timer.workMins} phút tập trung! Nghỉ ${timer.breakMins} phút nhé.`);
+    timer.isBreak = true;
+    timer.totalSec = timer.breakMins * 60;
+    timer.remainingSec = timer.totalSec;
+  } else {
+    showToast('⚡ Hết giờ nghỉ! Sẵn sàng cho phiên tập trung tiếp theo.');
+    timer.isBreak = false;
+    timer.totalSec = timer.workMins * 60;
+    timer.remainingSec = timer.totalSec;
+  }
+  renderAll();
+}
+
+function resetTimer() {
+  clearInterval(timer.interval);
+  timer.running = false;
+  timer.totalSec = (timer.isBreak ? timer.breakMins : timer.workMins) * 60;
+  timer.remainingSec = timer.totalSec;
+  renderTimer();
+}
+
+function skipTimerPhase() {
+  clearInterval(timer.interval);
+  timer.running = false;
+  timer.isBreak = !timer.isBreak;
+  timer.totalSec = (timer.isBreak ? timer.breakMins : timer.workMins) * 60;
+  timer.remainingSec = timer.totalSec;
+  renderTimer();
+}
+
+// Web Audio API: Soft Chime & Brown Noise
+let audioCtx = null;
+let noiseNode = null;
+let noisePlaying = false;
+
+function getAudioCtx() {
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  return audioCtx;
+}
+
+function playSoftChime(freq = 620, duration = 0.15) {
+  try {
+    const ctx = getAudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0.08, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + duration);
+  } catch (e) {}
+}
+
+function toggleAmbientNoise() {
+  const btn = document.getElementById('btn-ambient-toggle');
+  if (noisePlaying) {
+    if (noiseNode) {
+      noiseNode.disconnect();
+      noiseNode = null;
+    }
+    noisePlaying = false;
+    btn.textContent = '🎧 Âm thanh tập trung (Brown Noise): Tắt';
+    return;
+  }
+  try {
+    const ctx = getAudioCtx();
+    const bufferSize = 2 * ctx.sampleRate;
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const output = buffer.getChannelData(0);
+    let lastOut = 0.0;
+    for (let i = 0; i < bufferSize; i++) {
+      const white = Math.random() * 2 - 1;
+      output[i] = (lastOut + 0.02 * white) / 1.02;
+      lastOut = output[i];
+      output[i] *= 0.25;
+    }
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    source.loop = true;
+    const gain = ctx.createGain();
+    gain.gain.value = 0.25;
+    source.connect(gain);
+    gain.connect(ctx.destination);
+    source.start();
+    noiseNode = gain;
+    noisePlaying = true;
+    btn.textContent = '🎧 Âm thanh tập trung (Brown Noise): Đang bật';
+  } catch (e) {
+    showToast('Trình duyệt chặn âm thanh tự động.');
+  }
+}
+
+// Thought Parking Lot
+function renderThoughts() {
+  const listEl = document.getElementById('thoughts-list');
+  listEl.innerHTML = '';
+  if (!state.thoughts.length) {
+    listEl.innerHTML = '<li class="empty-state">Chưa có suy nghĩ nào bị "đỗ xe". Tâm trí đang rất sạch sẽ!</li>';
+    return;
+  }
+  state.thoughts.forEach(item => {
+    const li = document.createElement('li');
+    li.className = `thought-item ${item.done ? 'done' : ''}`;
+    li.innerHTML = `
+      <div class="thought-left">
+        <input type="checkbox" ${item.done ? 'checked' : ''} />
+        <span>${escapeHtml(item.text)}</span>
+      </div>
+      <button class="btn-delete-habit" title="Xoá">×</button>
+    `;
+    li.querySelector('.thought-left').addEventListener('click', () => {
+      item.done = !item.done;
+      saveState();
+      renderThoughts();
+    });
+    li.querySelector('.btn-delete-habit').addEventListener('click', () => {
+      state.thoughts = state.thoughts.filter(t => t.id !== item.id);
+      saveState();
+      renderThoughts();
+    });
+    listEl.appendChild(li);
+  });
+}
+
+/* ============================================================
+   ANTI-FOMO 48H VAULT & EXPENSE TRACKER
+   ============================================================ */
+function formatCountdown(ms) {
+  if (ms <= 0) return 'Đã mở khoá 48h';
+  const totalSec = Math.floor(ms / 1000);
+  const h = Math.floor(totalSec / 3600);
+  const m = Math.floor((totalSec % 3600) / 60);
+  const s = totalSec % 60;
+  return `Còn ${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
+function renderFomoTab() {
+  const now = Date.now();
+  const savedItems = state.fomo.filter(i => i.status === 'skipped');
+  const lockedItems = state.fomo.filter(i => i.status === 'waiting');
+
+  const savedTotal = savedItems.reduce((s, i) => s + Number(i.price || 0), 0);
+  const lockedTotal = lockedItems.reduce((s, i) => s + Number(i.price || 0), 0);
+
+  document.getElementById('fomo-saved-total').textContent = formatVND(savedTotal);
+  document.getElementById('fomo-wins-count').textContent = `${savedItems.length} lần chiến thắng cơn thèm mua`;
+  document.getElementById('fomo-locked-total').textContent = formatVND(lockedTotal);
+  document.getElementById('fomo-locked-count').textContent = `${lockedItems.length} món đang chờ suy nghĩ lại`;
+
+  const todayKey = getDateKey();
+  const last7Keys = new Set(Array.from({ length: 7 }, (_, i) => getPastDateKey(i)));
+  const todayExp = state.expenses
+    .filter(e => e.date === todayKey)
+    .reduce((s, e) => s + Number(e.amount || 0), 0);
+  const weekExp = state.expenses
+    .filter(e => last7Keys.has(e.date))
+    .reduce((s, e) => s + Number(e.amount || 0), 0);
+
+  document.getElementById('expense-today-total').textContent = formatVND(todayExp);
+  document.getElementById('expense-week-total').textContent = `7 ngày qua: ${formatVND(weekExp)}`;
+
+  // FOMO list
+  const fomoList = document.getElementById('fomo-list');
+  fomoList.innerHTML = '';
+  if (!lockedItems.length) {
+    fomoList.innerHTML = '<div class="empty-state">Hộp cách ly đang trống. Rất tốt — không có cơn FOMO nào!</div>';
+  } else {
+    lockedItems.forEach(item => {
+      const rem = item.unlockAt - now;
+      const unlocked = rem <= 0;
+      const div = document.createElement('div');
+      div.className = 'fomo-item';
+      div.innerHTML = `
+        <div class="fomo-top">
+          <strong>${escapeHtml(item.name)}</strong>
+          <span class="fomo-price">${formatVND(item.price)}</span>
+        </div>
+        ${item.reason ? `<p class="muted small">Lý do: ${escapeHtml(item.reason)}</p>` : ''}
+        <div class="fomo-meta">
+          <span class="countdown-tag ${unlocked ? 'unlocked' : ''}" data-unlock="${item.unlockAt}">
+            ${formatCountdown(rem)}
+          </span>
+          <div class="btn-group">
+            <button class="btn btn-primary btn-sm btn-skip-fomo">🛡️ Bỏ qua (Tiết kiệm)</button>
+            ${unlocked ? '<button class="btn btn-ghost btn-sm btn-buy-fomo">Mua</button>' : ''}
+          </div>
+        </div>
+      `;
+      div.querySelector('.btn-skip-fomo').addEventListener('click', () => {
+        item.status = 'skipped';
+        saveState();
+        showToast(`🔥 Tuyệt vời! Bạn vừa cứu được ${formatVND(item.price)} khỏi FOMO!`);
+        renderAll();
+      });
+      const buyBtn = div.querySelector('.btn-buy-fomo');
+      if (buyBtn) {
+        buyBtn.addEventListener('click', () => {
+          item.status = 'bought';
+          state.expenses.unshift({
+            id: Date.now().toString(),
+            name: item.name,
+            amount: item.price,
+            category: 'Khác',
+            date: getDateKey()
+          });
+          saveState();
+          showToast('Đã chuyển vào danh sách chi tiêu hôm nay.');
+          renderAll();
+        });
+      }
+      fomoList.appendChild(div);
+    });
+  }
+
+  // Expenses list (latest 20)
+  const expList = document.getElementById('expense-list');
+  expList.innerHTML = '';
+  const recentExp = state.expenses.slice(0, 20);
+  if (!recentExp.length) {
+    expList.innerHTML = '<div class="empty-state">Chưa ghi khoản chi nào.</div>';
+  } else {
+    recentExp.forEach(exp => {
+      const div = document.createElement('div');
+      div.className = 'expense-item';
+      div.innerHTML = `
+        <div>
+          <strong>${escapeHtml(exp.name)}</strong>
+          <div class="muted small">${escapeHtml(exp.category)} • ${exp.date}</div>
+        </div>
+        <div class="btn-group" style="align-items:center">
+          <span class="expense-amount">-${formatVND(exp.amount)}</span>
+          <button class="btn-delete-habit" title="Xoá">×</button>
+        </div>
+      `;
+      div.querySelector('.btn-delete-habit').addEventListener('click', () => {
+        state.expenses = state.expenses.filter(e => e.id !== exp.id);
+        saveState();
+        renderAll();
+      });
+      expList.appendChild(div);
+    });
+  }
+}
+
+/* ============================================================
+   PROGRESS & ANALYTICS
+   ============================================================ */
+function renderProgressTab() {
+  // 7-day bar chart
+  const chartEl = document.getElementById('weekly-chart');
+  chartEl.innerHTML = '';
+  const dayLabels = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    const key = getDateKey(d);
+    const pct = calcDayPercent(key);
+    const col = document.createElement('div');
+    col.className = 'bar-col';
+    col.innerHTML = `
+      <span class="bar-val">${pct}%</span>
+      <div class="bar-track">
+        <div class="bar-fill" style="height: ${pct}%"></div>
+      </div>
+      <span class="bar-label">${i === 0 ? 'Nay' : dayLabels[d.getDay()]}</span>
+    `;
+    chartEl.appendChild(col);
+  }
+
+  // 28-day heatmap
+  const heatEl = document.getElementById('heatmap-grid');
+  heatEl.innerHTML = '';
+  for (let i = 27; i >= 0; i--) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    const key = getDateKey(d);
+    const pct = calcDayPercent(key);
+    let lvl = 0;
+    if (pct === 100) lvl = 4;
+    else if (pct >= 75) lvl = 3;
+    else if (pct >= 40) lvl = 2;
+    else if (pct > 0) lvl = 1;
+
+    const box = document.createElement('div');
+    box.className = `heat-box lvl-${lvl}`;
+    box.title = `${key}: ${pct}% kỷ luật`;
+    box.textContent = d.getDate();
+    heatEl.appendChild(box);
+  }
+
+  // Per-habit streaks
+  const streaksEl = document.getElementById('habit-streaks-grid');
+  streaksEl.innerHTML = '';
+  state.habits.forEach(h => {
+    const st = calcHabitStreak(h.id);
+    const card = document.createElement('div');
+    card.className = 'streak-card';
+    card.innerHTML = `
+      <div>
+        <span>${h.emoji}</span> <strong>${escapeHtml(h.title)}</strong>
+      </div>
+      <span class="streak-num">🔥 ${st}d</span>
+    `;
+    streaksEl.appendChild(card);
+  });
+}
+
+/* ============================================================
+   GEMINI COACH AI
+   ============================================================ */
+let coachBusy = false;
+
+function formatSimpleMarkdown(text) {
+  const escaped = escapeHtml(text);
+  return escaped
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/\n/g, '<br>');
+}
+
+function buildCoachSystemPrompt() {
+  const shareContext = document.getElementById('coach-share-context')?.checked ?? true;
+  const p = state.profile || DEFAULT_PROFILE;
+  const userName = p.name && p.name !== DEFAULT_PROFILE.name ? p.name : 'bạn';
+  let base = `Bạn là Coach cá nhân về kỷ luật và phát triển bản thân trong ứng dụng REBUILD.
+Phong cách giao tiếp:
+- Nói tiếng Việt tự nhiên, gần gũi, thẳng thắn, thực tế và truyền động lực (không giáo điều sáo rỗng).
+- Câu trả lời ngắn gọn, súc tích, dễ hành động ngay lập tức.
+- Tên người dùng: ${userName}. Câu tuyên ngôn cá nhân: "${p.mantra || DEFAULT_PROFILE.mantra}".
+- Người dùng là sinh viên đang thay đổi bản thân: mục tiêu ngủ trước 23:00 (dậy 5h15), giảm lướt mạng xã hội, tăng tập trung học tập, không ăn vặt/ăn đêm, chống FOMO chi tiêu, chơi bóng chuyền/tập luyện, nghe nhạc và chăm chút ngoại hình chỉn chu.`;
+
+  if (!shareContext) return base;
+
+  const todayKey = getDateKey();
+  const nowStr = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+  const log = getDayLog(todayKey);
+  const pct = calcDayPercent(todayKey);
+  const overallStreak = calcOverallStreak();
+  const doneHabits = state.habits.filter(h => log.completed.includes(h.id)).map(h => h.title);
+  const todoHabits = state.habits.filter(h => !log.completed.includes(h.id)).map(h => h.title);
+  const fomoWaiting = state.fomo.filter(i => i.status === 'waiting').map(i => `${i.name} (${formatVND(i.price)})`);
+  const fomoSaved = state.fomo
+    .filter(i => i.status === 'skipped')
+    .reduce((s, i) => s + Number(i.price || 0), 0);
+  const todaySpent = state.expenses
+    .filter(e => e.date === todayKey)
+    .reduce((s, e) => s + Number(e.amount || 0), 0);
+
+  return `${base}
+
+DỮ LIỆU THỰC TẾ HÔM NAY (${todayKey}, hiện tại ${nowStr}):
+- Điểm kỷ luật hôm nay: ${pct}% | Chuỗi kỷ luật (>=80%): ${overallStreak} ngày
+- Đã hoàn thành: ${doneHabits.length ? doneHabits.join(', ') : 'Chưa có'}
+- Chưa hoàn thành: ${todoHabits.length ? todoHabits.join(', ') : 'Đã xong hết!'}
+- Tập trung hôm nay: ${log.focusMinutes || 0} phút (${log.focusSessions || 0} phiên Pomodoro)
+- Chi tiêu hôm nay: ${formatVND(todaySpent)} | Tiền đã cứu khỏi FOMO: ${formatVND(fomoSaved)}
+- Đang cách ly 48h FOMO: ${fomoWaiting.length ? fomoWaiting.join(', ') : 'Không có'}
+- Mức năng lượng (1-5): ${log.mood || 'Chưa chọn'} | Ghi chú: ${log.note || '(Trống)'}`;
+}
+
+const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
+
+function getSelectedModel() {
+  const saved = localStorage.getItem(GEMINI_MODEL_STORAGE);
+  if (!saved || saved === 'gemini-2.5-flash' || saved === 'gemini-2.0-flash') {
+    localStorage.setItem(GEMINI_MODEL_STORAGE, DEFAULT_GEMINI_MODEL);
+    return DEFAULT_GEMINI_MODEL;
+  }
+  return saved;
+}
+
+function renderCoachTab() {
+  const savedKey = localStorage.getItem(GEMINI_KEY_STORAGE) || '';
+  const savedModel = getSelectedModel();
+  const keyInput = document.getElementById('gemini-api-key');
+  const modelSelect = document.getElementById('gemini-model');
+  const keyBox = document.getElementById('coach-key-box');
+  const statusText = document.getElementById('coach-status-text');
+
+  if (keyInput && !keyInput.value && savedKey) keyInput.value = savedKey;
+  if (modelSelect) modelSelect.value = savedModel;
+
+  if (savedKey) {
+    statusText.textContent = `Đã kết nối (${savedModel}) • Sẵn sàng đồng hành`;
+    if (!keyBox.dataset.userToggled) keyBox.classList.add('hidden');
+  } else {
+    statusText.textContent = 'Chưa có Gemini API Key — dán key ở khung trên để bắt đầu';
+    keyBox.classList.remove('hidden');
+  }
+
+  const msgWrap = document.getElementById('chat-messages');
+  msgWrap.innerHTML = '';
+
+  if (!state.chatHistory.length) {
+    const welcome = document.createElement('div');
+    welcome.className = 'chat-msg model';
+    welcome.innerHTML = formatSimpleMarkdown(
+      'Chào bạn! Mình là **Coach AI** ngay trong app REBUILD. Mình có thể đọc trực tiếp tiến độ hôm nay của bạn để đánh giá, kéo bạn lại khi mất tập trung hoặc giúp bạn vượt qua cơn FOMO. Bấm một gợi ý ở trên hoặc nhắn bất cứ điều gì nhé!'
+    );
+    msgWrap.appendChild(welcome);
+  } else {
+    state.chatHistory.forEach(m => {
+      const div = document.createElement('div');
+      div.className = `chat-msg ${m.role}`;
+      div.innerHTML = formatSimpleMarkdown(m.text);
+      msgWrap.appendChild(div);
+    });
+  }
+
+  if (coachBusy) {
+    const typing = document.createElement('div');
+    typing.className = 'chat-msg model';
+    typing.textContent = 'Coach đang suy nghĩ...';
+    msgWrap.appendChild(typing);
+  }
+
+  msgWrap.scrollTop = msgWrap.scrollHeight;
+}
+
+async function sendChatMessage(userText) {
+  const apiKey = (localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim();
+  const model = getSelectedModel();
+
+  if (!apiKey) {
+    showToast('Vui lòng nhập và lưu Gemini API Key trước nhé!');
+    document.getElementById('coach-key-box').classList.remove('hidden');
+    document.getElementById('gemini-api-key').focus();
+    return;
+  }
+  if (coachBusy || !userText.trim()) return;
+
+  state.chatHistory.push({ role: 'user', text: userText.trim() });
+  if (state.chatHistory.length > 40) {
+    state.chatHistory = state.chatHistory.slice(-40);
+  }
+  saveState();
+  coachBusy = true;
+  document.getElementById('btn-chat-send').disabled = true;
+  renderCoachTab();
+
+  try {
+    const recentTurns = state.chatHistory
+      .filter(m => m.role === 'user' || m.role === 'model')
+      .slice(-16)
+      .map(m => ({
+        role: m.role,
+        parts: [{ text: m.text }]
+      }));
+
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-goog-api-key': apiKey
+      },
+      body: JSON.stringify({
+        systemInstruction: {
+          parts: [{ text: buildCoachSystemPrompt() }]
+        },
+        contents: recentTurns
+      })
+    });
+
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data?.error?.message || `HTTP ${res.status}`);
+    }
+
+    const reply = data?.candidates?.[0]?.content?.parts?.map(p => p.text).join('') || 'Coach chưa nhận được phản hồi, bạn thử nhắn lại nhé!';
+    state.chatHistory.push({ role: 'model', text: reply });
+    saveState();
+  } catch (err) {
+    state.chatHistory.push({
+      role: 'error',
+      text: `⚠️ Không gọi được Gemini API: ${err.message}. Hãy kiểm tra lại API Key, kết nối mạng hoặc thử đổi model khác trong phần Cài đặt.`
+    });
+  } finally {
+    coachBusy = false;
+    document.getElementById('btn-chat-send').disabled = false;
+    renderCoachTab();
+  }
+}
+
+/* ============================================================
+   UTILITIES & EVENTS
+   ============================================================ */
+function escapeHtml(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function renderAll() {
+  renderProfile();
+  renderHeaderAndBanner();
+  renderTodayTab();
+  renderTimer();
+  renderThoughts();
+  renderFomoTab();
+  renderProgressTab();
+  renderCoachTab();
+}
+
+function initEvents() {
+  // Tabs
+  document.querySelectorAll('.nav-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      tab.classList.add('active');
+      document.getElementById(`tab-${tab.dataset.tab}`).classList.add('active');
+    });
+  });
+
+  // Add Habit form
+  const addForm = document.getElementById('add-habit-form');
+  document.getElementById('btn-add-habit').addEventListener('click', () => {
+    addForm.classList.toggle('hidden');
+    if (!addForm.classList.contains('hidden')) {
+      document.getElementById('new-habit-title').focus();
+    }
+  });
+  document.getElementById('btn-cancel-habit').addEventListener('click', () => {
+    addForm.classList.add('hidden');
+  });
+  addForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const emoji = document.getElementById('new-habit-emoji').value.trim() || '⭐';
+    const title = document.getElementById('new-habit-title').value.trim();
+    const desc = document.getElementById('new-habit-desc').value.trim();
+    if (!title) return;
+    state.habits.push({ id: 'h_' + Date.now(), emoji, title, desc });
+    saveState();
+    addForm.reset();
+    document.getElementById('new-habit-emoji').value = '⭐';
+    addForm.classList.add('hidden');
+    showToast('Đã thêm thói quen mới!');
+    renderAll();
+  });
+
+  // Mood buttons
+  document.querySelectorAll('.mood-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const log = getDayLog();
+      log.mood = Number(btn.dataset.mood);
+      saveState();
+      renderTodayTab();
+    });
+  });
+
+  // Daily Note autosave
+  document.getElementById('daily-note').addEventListener('input', (e) => {
+    const log = getDayLog();
+    log.note = e.target.value;
+    saveState();
+  });
+
+  // Copy Coach Report
+  document.getElementById('btn-copy-coach').addEventListener('click', copyCoachReport);
+
+  // Focus Presets
+  document.querySelectorAll('.preset-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      clearInterval(timer.interval);
+      timer.running = false;
+      timer.isBreak = false;
+      timer.workMins = Number(btn.dataset.work);
+      timer.breakMins = Number(btn.dataset.break);
+      timer.totalSec = timer.workMins * 60;
+      timer.remainingSec = timer.totalSec;
+      renderTimer();
+    });
+  });
+
+  document.getElementById('btn-timer-toggle').addEventListener('click', toggleTimer);
+  document.getElementById('btn-timer-reset').addEventListener('click', resetTimer);
+  document.getElementById('btn-timer-skip').addEventListener('click', skipTimerPhase);
+  document.getElementById('btn-ambient-toggle').addEventListener('click', toggleAmbientNoise);
+
+  // Thought Parking Lot
+  document.getElementById('thought-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const input = document.getElementById('thought-input');
+    const text = input.value.trim();
+    if (!text) return;
+    state.thoughts.unshift({ id: Date.now().toString(), text, done: false });
+    saveState();
+    input.value = '';
+    renderThoughts();
+  });
+
+  document.getElementById('btn-clear-thoughts').addEventListener('click', () => {
+    state.thoughts = state.thoughts.filter(t => !t.done);
+    saveState();
+    renderThoughts();
+  });
+
+  // FOMO Form
+  document.getElementById('fomo-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const name = document.getElementById('fomo-item').value.trim();
+    const price = Number(document.getElementById('fomo-price').value);
+    const reason = document.getElementById('fomo-reason').value.trim();
+    if (!name || !price) return;
+    state.fomo.unshift({
+      id: Date.now().toString(),
+      name,
+      price,
+      reason,
+      createdAt: Date.now(),
+      unlockAt: Date.now() + 48 * 60 * 60 * 1000,
+      status: 'waiting'
+    });
+    saveState();
+    e.target.reset();
+    showToast('🔒 Đã khoá món đồ 48 giờ! Quay lại sau 2 ngày nếu còn cần.');
+    renderAll();
+  });
+
+  // Expense Form
+  document.getElementById('expense-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const name = document.getElementById('expense-name').value.trim();
+    const amount = Number(document.getElementById('expense-amount').value);
+    const category = document.getElementById('expense-category').value;
+    if (!name || !amount) return;
+    state.expenses.unshift({
+      id: Date.now().toString(),
+      name,
+      amount,
+      category,
+      date: getDateKey()
+    });
+    saveState();
+    e.target.reset();
+    showToast(`Đã ghi chi ${formatVND(amount)}`);
+    renderAll();
+  });
+
+  // Export / Import
+  document.getElementById('btn-export-data').addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `rebuild-backup-${getDateKey()}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('Đã tải file sao lưu JSON!');
+  });
+
+  document.getElementById('input-import-data').addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const imported = JSON.parse(reader.result);
+        if (imported && imported.habits && imported.logs) {
+          state = imported;
+          saveState();
+          renderAll();
+          showToast('Khôi phục dữ liệu thành công!');
+        } else {
+          showToast('File JSON không đúng định dạng.');
+        }
+      } catch (err) {
+        showToast('Lỗi đọc file JSON.');
+      }
+    };
+    reader.readAsText(file);
+  });
+
+  // Coach AI Events
+  document.getElementById('btn-toggle-key-box').addEventListener('click', () => {
+    const box = document.getElementById('coach-key-box');
+    box.dataset.userToggled = '1';
+    box.classList.toggle('hidden');
+  });
+
+  document.getElementById('btn-save-key').addEventListener('click', () => {
+    const key = document.getElementById('gemini-api-key').value.trim();
+    const model = document.getElementById('gemini-model').value;
+    if (!key) {
+      localStorage.removeItem(GEMINI_KEY_STORAGE);
+      showToast('Đã xoá API Key.');
+    } else {
+      localStorage.setItem(GEMINI_KEY_STORAGE, key);
+      localStorage.setItem(GEMINI_MODEL_STORAGE, model);
+      const box = document.getElementById('coach-key-box');
+      delete box.dataset.userToggled;
+      box.classList.add('hidden');
+      showToast('✅ Đã lưu Gemini API Key! Bắt đầu chat với Coach thôi.');
+    }
+    renderCoachTab();
+  });
+
+  document.getElementById('gemini-model').addEventListener('change', (e) => {
+    localStorage.setItem(GEMINI_MODEL_STORAGE, e.target.value);
+    renderCoachTab();
+  });
+
+  document.querySelectorAll('#quick-prompts .chip-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      sendChatMessage(btn.dataset.prompt);
+    });
+  });
+
+  document.getElementById('chat-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const input = document.getElementById('chat-input');
+    const text = input.value.trim();
+    if (!text) return;
+    input.value = '';
+    sendChatMessage(text);
+  });
+
+  document.getElementById('btn-clear-chat').addEventListener('click', () => {
+    if (!state.chatHistory.length) return;
+    if (confirm('Xoá toàn bộ lịch sử chat với Coach?')) {
+      state.chatHistory = [];
+      saveState();
+      renderCoachTab();
+    }
+  });
+
+  // Profile & Personalization Events
+  document.getElementById('btn-open-profile').addEventListener('click', openProfileModal);
+  document.getElementById('header-avatar-btn').addEventListener('click', openProfileModal);
+  document.getElementById('btn-close-profile').addEventListener('click', closeProfileModal);
+  document.getElementById('profile-modal').addEventListener('click', (e) => {
+    if (e.target.id === 'profile-modal') closeProfileModal();
+  });
+
+  document.getElementById('btn-change-avatar').addEventListener('click', () => {
+    document.getElementById('input-avatar-file').click();
+  });
+  document.getElementById('btn-change-cover').addEventListener('click', () => {
+    document.getElementById('input-cover-file').click();
+  });
+
+  document.getElementById('input-avatar-file').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    try {
+      state.profile.avatar = await compressImage(file, 320, 320, 0.85);
+      saveState();
+      renderProfile();
+      showToast('✨ Đã cập nhật ảnh đại diện của bạn!');
+    } catch {
+      showToast('Không đọc được file ảnh này.');
+    }
+    e.target.value = '';
+  });
+
+  document.getElementById('input-cover-file').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    try {
+      state.profile.cover = await compressImage(file, 1200, 420, 0.82);
+      saveState();
+      renderProfile();
+      showToast('🌄 Đã cập nhật ảnh bìa!');
+    } catch {
+      showToast('Không đọc được file ảnh này.');
+    }
+    e.target.value = '';
+  });
+
+  document.querySelectorAll('#theme-picker .theme-dot').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#theme-picker .theme-dot').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.profile.theme = btn.dataset.theme;
+      document.documentElement.setAttribute('data-theme', state.profile.theme);
+    });
+  });
+
+  document.getElementById('profile-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const name = document.getElementById('input-profile-name').value.trim();
+    const mantra = document.getElementById('input-profile-mantra').value.trim();
+    state.profile.name = name || DEFAULT_PROFILE.name;
+    state.profile.mantra = mantra || DEFAULT_PROFILE.mantra;
+    saveState();
+    renderProfile();
+    closeProfileModal();
+    showToast('✅ Đã lưu hồ sơ cá nhân!');
+  });
+
+  document.getElementById('btn-reset-photos').addEventListener('click', () => {
+    state.profile.avatar = '';
+    state.profile.cover = '';
+    saveState();
+    renderProfile();
+    showToast('Đã xoá ảnh đại diện và ảnh bìa.');
+  });
+
+  // Cloud Sync Modal Events
+  document.getElementById('btn-open-sync').addEventListener('click', openSyncModal);
+  document.getElementById('btn-close-sync').addEventListener('click', closeSyncModal);
+  document.getElementById('sync-modal').addEventListener('click', (e) => {
+    if (e.target.id === 'sync-modal') closeSyncModal();
+  });
+
+  document.getElementById('sync-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const url = document.getElementById('input-firebase-url').value.trim().replace(/\/+$/, '');
+    const code = document.getElementById('input-sync-code').value.trim();
+    if (!url || code.length < 6) {
+      showToast('Nhập đầy đủ Firebase URL và Mã đồng bộ (tối thiểu 6 ký tự)!');
+      return;
+    }
+    localStorage.setItem(CLOUD_URL_STORAGE, url);
+    localStorage.setItem(CLOUD_CODE_STORAGE, code);
+    closeSyncModal();
+    await syncSmart(false);
+  });
+
+  document.getElementById('btn-sync-pull').addEventListener('click', async () => {
+    const url = document.getElementById('input-firebase-url').value.trim().replace(/\/+$/, '');
+    const code = document.getElementById('input-sync-code').value.trim();
+    if (url && code.length >= 6) {
+      localStorage.setItem(CLOUD_URL_STORAGE, url);
+      localStorage.setItem(CLOUD_CODE_STORAGE, code);
+    }
+    await syncPull(false);
+  });
+
+  document.getElementById('btn-sync-push').addEventListener('click', async () => {
+    const url = document.getElementById('input-firebase-url').value.trim().replace(/\/+$/, '');
+    const code = document.getElementById('input-sync-code').value.trim();
+    if (url && code.length >= 6) {
+      localStorage.setItem(CLOUD_URL_STORAGE, url);
+      localStorage.setItem(CLOUD_CODE_STORAGE, code);
+    }
+    await syncPush(false);
+  });
+
+  // Auto-sync when returning to tab / iPhone PWA app
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && getCloudEndpoint()) {
+      syncSmart(true);
+    }
+  });
+
+  // Live countdown ticker for FOMO 48h items
+  setInterval(() => {
+    document.querySelectorAll('.countdown-tag[data-unlock]').forEach(el => {
+      const unlockAt = Number(el.dataset.unlock);
+      const rem = unlockAt - Date.now();
+      el.textContent = formatCountdown(rem);
+      if (rem <= 0) el.classList.add('unlocked');
+    });
+  }, 1000);
+}
+
+initEvents();
+renderAll();
+syncSmart(true);
+
+// Register PWA Service Worker when served over HTTP/HTTPS
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}

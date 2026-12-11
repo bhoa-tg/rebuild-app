@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#f6f8fb" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="REBUILD" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <title>REBUILD — Dự Án Tái Tạo Bản Thân</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="avatar-mini-wrap" id="header-avatar-btn" title="Đổi ảnh đại diện & cá nhân hoá">
+          <img id="header-avatar-img" class="avatar-img hidden" alt="Avatar" />
+          <div id="header-avatar-fallback" class="brand-logo">R</div>
+        </div>
+        <div>
+          <div class="brand-title-row">
+            <h1 id="header-brand-name">REBUILD</h1>
+            <span id="header-level-badge" class="level-badge">LV.1</span>
+          </div>
+          <p id="today-date-label" class="subtitle">Hôm nay</p>
+        </div>
+      </div>
+
+      <div class="topbar-stats">
+        <div class="stat-pill streak-pill" title="Chuỗi ngày đạt >= 80% kỷ luật">
+          <span class="pill-icon">🔥</span>
+          <span id="header-streak">0 ngày</span>
+        </div>
+        <div class="stat-pill saved-pill" title="Tiền đã cứu khỏi FOMO">
+          <span class="pill-icon">🛡️</span>
+          <span id="header-saved">0đ</span>
+        </div>
+        <button id="btn-open-sync" class="stat-pill sync-pill" title="Đồng bộ dữ liệu PC ↔ iPhone ↔ iPad">
+          <span class="pill-icon">☁️</span>
+          <span id="header-sync-label">Cloud Sync</span>
+        </button>
+        <button id="btn-open-profile" class="btn btn-ghost btn-sm" title="Cá nhân hoá giao diện & hồ sơ">
+          ✨ Cá nhân hoá
+        </button>
+      </div>
+    </header>
+
+    <!-- Coach Dynamic Banner -->
+    <div id="coach-banner" class="coach-banner">
+      <div class="coach-dot"></div>
+      <p id="coach-message">Chào mừng đến với phiên bản mới của chính bạn. Bắt đầu từ 1 hành động nhỏ ngay hôm nay!</p>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <nav class="nav-tabs" role="tablist">
+      <button class="nav-tab active" data-tab="today" role="tab" aria-selected="true">
+        <span>⚡</span> Hôm nay
+      </button>
+      <button class="nav-tab" data-tab="focus" role="tab" aria-selected="false">
+        <span>🎯</span> Tập trung
+      </button>
+      <button class="nav-tab" data-tab="fomo" role="tab" aria-selected="false">
+        <span>💰</span> Chống FOMO
+      </button>
+      <button class="nav-tab" data-tab="progress" role="tab" aria-selected="false">
+        <span>📈</span> Tiến độ
+      </button>
+      <button class="nav-tab" data-tab="coach" role="tab" aria-selected="false">
+        <span>🤖</span> Coach AI
+      </button>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="main-content">
+
+      <!-- TAB 1: TODAY -->
+      <section id="tab-today" class="tab-panel active">
+        <!-- Personal Profile Hero Banner -->
+        <div class="profile-hero-card">
+          <div class="profile-cover" id="profile-cover">
+            <button id="btn-change-cover" class="cover-edit-btn" title="Đổi ảnh bìa">📷 Đổi ảnh bìa</button>
+          </div>
+          <div class="profile-hero-body">
+            <div class="profile-identity">
+              <div class="profile-avatar-wrap" id="btn-change-avatar" title="Bấm để tải ảnh của bạn lên">
+                <img id="profile-avatar-img" class="avatar-img hidden" alt="Ảnh của bạn" />
+                <div id="profile-avatar-fallback" class="avatar-fallback">R</div>
+                <span class="avatar-cam-badge">📷</span>
+              </div>
+              <div class="profile-text">
+                <div class="profile-name-row">
+                  <h2 id="profile-display-name">Chiến binh REBUILD</h2>
+                  <span id="profile-level-pill" class="level-badge">LV.1 • 0 XP</span>
+                </div>
+                <p id="profile-mantra" class="profile-mantra">"Kỷ luật tạo nên tự do — Chỉn chu, tự tin, tập trung mỗi ngày."</p>
+                <div class="xp-bar-wrap" title="Tiến độ lên Level tiếp theo">
+                  <div id="xp-bar-fill" class="xp-bar-fill" style="width: 0%"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="today-hero-compact">
+              <div class="score-ring-wrap">
+                <svg class="score-ring" viewBox="0 0 120 120">
+                  <circle class="ring-bg" cx="60" cy="60" r="52" />
+                  <circle id="today-ring-fg" class="ring-fg" cx="60" cy="60" r="52" />
+                </svg>
+                <div class="score-ring-text">
+                  <span id="today-percent">0%</span>
+                  <small>Kỷ luật</small>
+                </div>
+              </div>
+
+              <div class="today-summary">
+                <h3 id="today-status-title">Sẵn sàng chinh phục ngày mới!</h3>
+                <p id="today-status-sub">Hoàn thành các thói quen cốt lõi để giữ chuỗi kỷ luật.</p>
+                <div class="mini-metrics">
+                  <div class="mini-metric">
+                    <span class="label">Hoàn thành</span>
+                    <strong id="today-done-count">0/5</strong>
+                  </div>
+                  <div class="mini-metric">
+                    <span class="label">Tập trung</span>
+                    <strong id="today-focus-mins">0 phút</strong>
+                  </div>
+                  <div class="mini-metric">
+                    <span class="label">Chi tiêu</span>
+                    <strong id="today-spent">0đ</strong>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Core Habits Checklist -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3>Thói quen cốt lõi hôm nay</h3>
+              <p class="muted">Tick ngay khi hoàn thành hoặc giữ vững trong ngày</p>
+            </div>
+            <button id="btn-add-habit" class="btn btn-ghost btn-sm">+ Thêm mục</button>
+          </div>
+
+          <div id="habits-list" class="habits-list"></div>
+
+          <!-- Add Habit Inline Form (Hidden by default) -->
+          <form id="add-habit-form" class="inline-form hidden">
+            <input type="text" id="new-habit-emoji" class="input input-emoji" placeholder="⭐" maxlength="4" value="⭐" />
+            <input type="text" id="new-habit-title" class="input" placeholder="Tên thói quen mới..." required />
+            <input type="text" id="new-habit-desc" class="input" placeholder="Ghi chú ngắn (tuỳ chọn)" />
+            <button type="submit" class="btn btn-primary btn-sm">Lưu</button>
+            <button type="button" id="btn-cancel-habit" class="btn btn-ghost btn-sm">Huỷ</button>
+          </form>
+        </div>
+
+        <!-- Evening Check-in & Coach Export -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3>Check-in cuối ngày (30 giây)</h3>
+              <p class="muted">Ghi lại cảm nhận & copy 1 chạm để gửi Coach đánh giá</p>
+            </div>
+            <button id="btn-copy-coach" class="btn btn-accent btn-sm">📋 Copy gửi Coach</button>
+          </div>
+
+          <div class="mood-selector">
+            <span class="mood-label">Năng lượng hôm nay:</span>
+            <div class="mood-buttons" id="mood-buttons">
+              <button type="button" class="mood-btn" data-mood="1" title="Kiệt sức / Tệ">😫</button>
+              <button type="button" class="mood-btn" data-mood="2" title="Hơi uể oải">😕</button>
+              <button type="button" class="mood-btn" data-mood="3" title="Ổn">🙂</button>
+              <button type="button" class="mood-btn" data-mood="4" title="Tốt / Tập trung">💪</button>
+              <button type="button" class="mood-btn" data-mood="5" title="Đỉnh cao kỷ luật">🔥</button>
+            </div>
+          </div>
+
+          <textarea id="daily-note" class="textarea" rows="3" placeholder="Hôm nay bạn tự hào về điều gì? Có lúc nào suýt sa ngã không và bạn đã xử lý thế nào?"></textarea>
+        </div>
+      </section>
+
+      <!-- TAB 2: FOCUS -->
+      <section id="tab-focus" class="tab-panel">
+        <div class="grid-2">
+          <!-- Pomodoro Timer -->
+          <div class="card focus-card">
+            <div class="card-header">
+              <div>
+                <h3>Chế độ Tập trung</h3>
+                <p class="muted">Để điện thoại xa tầm tay trong suốt phiên học</p>
+              </div>
+              <span id="focus-mode-badge" class="badge badge-cyan">Đang học</span>
+            </div>
+
+            <div class="preset-pills">
+              <button class="preset-btn active" data-work="40" data-break="10">40 / 10 (Khuyên dùng)</button>
+              <button class="preset-btn" data-work="25" data-break="5">25 / 5</button>
+              <button class="preset-btn" data-work="50" data-break="10">50 / 10</button>
+            </div>
+
+            <div class="timer-display-wrap">
+              <svg class="timer-ring" viewBox="0 0 200 200">
+                <circle class="ring-bg" cx="100" cy="100" r="88" />
+                <circle id="timer-ring-fg" class="ring-fg ring-cyan" cx="100" cy="100" r="88" />
+              </svg>
+              <div class="timer-center">
+                <div id="timer-clock" class="timer-clock">40:00</div>
+                <div id="timer-session-label" class="muted">Phiên tập trung</div>
+              </div>
+            </div>
+
+            <div class="timer-controls">
+              <button id="btn-timer-toggle" class="btn btn-primary btn-lg">▶ Bắt đầu</button>
+              <button id="btn-timer-reset" class="btn btn-ghost">↺ Đặt lại</button>
+              <button id="btn-timer-skip" class="btn btn-ghost">⏭ Đổi pha</button>
+            </div>
+
+            <div class="sound-bar">
+              <button id="btn-ambient-toggle" class="btn btn-ghost btn-sm">🎧 Âm thanh tập trung (Brown Noise): Tắt</button>
+              <span class="muted small">Phiên hoàn thành hôm nay: <strong id="focus-sessions-count">0</strong></span>
+            </div>
+          </div>
+
+          <!-- Thought Parking Lot -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3>Bãi đỗ suy nghĩ 🧠</h3>
+                <p class="muted">Nghĩ linh tinh khi học? Ghi nhanh 1 dòng vào đây để xả não rồi học tiếp!</p>
+              </div>
+              <button id="btn-clear-thoughts" class="btn btn-ghost btn-sm">Xoá đã xong</button>
+            </div>
+
+            <form id="thought-form" class="thought-form">
+              <input type="text" id="thought-input" class="input" placeholder="Ghi nhanh suy nghĩ đang làm bạn phân tâm rồi nhấn Enter..." required />
+              <button type="submit" class="btn btn-primary btn-sm">Đỗ xe</button>
+            </form>
+
+            <ul id="thoughts-list" class="thoughts-list"></ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: ANTI-FOMO & SPENDING -->
+      <section id="tab-fomo" class="tab-panel">
+        <div class="fomo-stats-row">
+          <div class="card stat-card">
+            <span class="muted">Tiền đã cứu khỏi FOMO</span>
+            <strong id="fomo-saved-total" class="big-num text-emerald">0đ</strong>
+            <small id="fomo-wins-count" class="muted">0 lần chiến thắng cơn thèm mua</small>
+          </div>
+          <div class="card stat-card">
+            <span class="muted">Đang cách ly 48h</span>
+            <strong id="fomo-locked-total" class="big-num text-amber">0đ</strong>
+            <small id="fomo-locked-count" class="muted">0 món đang chờ suy nghĩ lại</small>
+          </div>
+          <div class="card stat-card">
+            <span class="muted">Chi tiêu hôm nay</span>
+            <strong id="expense-today-total" class="big-num text-cyan">0đ</strong>
+            <small id="expense-week-total" class="muted">Tuần này: 0đ</small>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <!-- 48h FOMO Vault -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3>Hộp cách ly 48 giờ ⏳</h3>
+                <p class="muted">Muốn mua gì ngoài kế hoạch? Bỏ vào đây đợi 48 tiếng!</p>
+              </div>
+            </div>
+
+            <form id="fomo-form" class="stack-form">
+              <div class="form-row">
+                <input type="text" id="fomo-item" class="input" placeholder="Món đồ muốn mua..." required />
+                <input type="number" id="fomo-price" class="input input-price" placeholder="Giá (VNĐ)" min="1000" step="1000" required />
+              </div>
+              <div class="form-row">
+                <input type="text" id="fomo-reason" class="input" placeholder="Lý do muốn mua (thật sự cần hay do thấy người khác có?)" />
+                <button type="submit" class="btn btn-amber">🔒 Khoá 48h</button>
+              </div>
+            </form>
+
+            <div id="fomo-list" class="fomo-list"></div>
+          </div>
+
+          <!-- Daily Expense Tracker -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3>Ghi nhanh chi tiêu 💸</h3>
+                <p class="muted">Nhìn rõ tiền đi đâu sẽ tự động hết tiêu hoang</p>
+              </div>
+            </div>
+
+            <form id="expense-form" class="stack-form">
+              <div class="form-row">
+                <input type="text" id="expense-name" class="input" placeholder="Chi cho việc gì?" required />
+                <input type="number" id="expense-amount" class="input input-price" placeholder="Số tiền (VNĐ)" min="1000" step="1000" required />
+              </div>
+              <div class="form-row">
+                <select id="expense-category" class="input">
+                  <option value="Ăn uống">🍜 Ăn uống</option>
+                  <option value="Học tập">📚 Học tập</option>
+                  <option value="Thể thao">🏐 Thể thao / Sức khoẻ</option>
+                  <option value="Di chuyển">🛵 Di chuyển</option>
+                  <option value="Ăn vặt / Giải trí">🧋 Ăn vặt / Giải trí</option>
+                  <option value="Khác">📦 Khác</option>
+                </select>
+                <button type="submit" class="btn btn-primary">+ Ghi chi</button>
+              </div>
+            </form>
+
+            <div id="expense-list" class="expense-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: PROGRESS -->
+      <section id="tab-progress" class="tab-panel">
+        <div class="grid-2">
+          <!-- 7-Day Discipline Chart -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3>Điểm kỷ luật 7 ngày gần nhất</h3>
+                <p class="muted">Mục tiêu: duy trì trên 80% mỗi ngày</p>
+              </div>
+            </div>
+            <div id="weekly-chart" class="bar-chart"></div>
+          </div>
+
+          <!-- 28-Day Consistency Heatmap -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3>Bản đồ bền bỉ (28 ngày)</h3>
+                <p class="muted">Mỗi ô xanh đậm là một ngày bạn thắng bản thân cũ</p>
+              </div>
+            </div>
+            <div id="heatmap-grid" class="heatmap-grid"></div>
+            <div class="heatmap-legend">
+              <span class="muted small">Ít</span>
+              <span class="heat-cell lvl-0"></span>
+              <span class="heat-cell lvl-1"></span>
+              <span class="heat-cell lvl-2"></span>
+              <span class="heat-cell lvl-3"></span>
+              <span class="heat-cell lvl-4"></span>
+              <span class="muted small">100%</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Per-Habit Streaks -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3>Chuỗi ngày liên tiếp từng thói quen 🔥</h3>
+              <p class="muted">Đừng để chuỗi bị đứt — nếu lỡ đứt 1 ngày, tuyệt đối không đứt 2 ngày liên tiếp!</p>
+            </div>
+          </div>
+          <div id="habit-streaks-grid" class="streaks-grid"></div>
+        </div>
+
+        <!-- Backup / Restore -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3>Sao lưu dữ liệu</h3>
+              <p class="muted">Dữ liệu được lưu cục bộ trên trình duyệt của bạn. Xuất file để sao lưu bất cứ lúc nào.</p>
+            </div>
+            <div class="btn-group">
+              <button id="btn-export-data" class="btn btn-ghost btn-sm">⬇ Xuất JSON</button>
+              <label class="btn btn-ghost btn-sm file-btn">
+                ⬆ Nhập JSON
+                <input type="file" id="input-import-data" accept="application/json" hidden />
+              </label>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 5: COACH AI (GEMINI) -->
+      <section id="tab-coach" class="tab-panel">
+        <!-- API Config Card -->
+        <div class="card coach-config-card">
+          <div class="card-header" style="margin-bottom: 10px;">
+            <div>
+              <h3>Cài đặt Gemini Coach AI 🤖</h3>
+              <p class="muted">
+                Lấy API key miễn phí tại
+                <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="link-cyan">Google AI Studio</a>.
+                Key chỉ lưu cục bộ trên máy bạn.
+              </p>
+            </div>
+            <button id="btn-toggle-key-box" class="btn btn-ghost btn-sm">⚙️ Cài đặt</button>
+          </div>
+
+          <div id="coach-key-box" class="coach-key-box">
+            <div class="form-row">
+              <input type="password" id="gemini-api-key" class="input" placeholder="Dán Gemini API Key của bạn vào đây..." autocomplete="off" />
+              <select id="gemini-model" class="input" style="max-width: 240px;">
+                <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Khuyên dùng)</option>
+                <option value="gemini-3.5-flash">gemini-3.5-flash</option>
+                <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite</option>
+              </select>
+              <button id="btn-save-key" class="btn btn-primary btn-sm">Lưu Key</button>
+            </div>
+            <label class="checkbox-row">
+              <input type="checkbox" id="coach-share-context" checked />
+              <span>Tự động gửi dữ liệu tiến độ hôm nay (thói quen, streak, tập trung, FOMO) để Coach tư vấn sát thực tế</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Chat Box -->
+        <div class="card chat-card">
+          <div class="card-header" style="margin-bottom: 12px;">
+            <div>
+              <h3>Trò chuyện cùng Coach</h3>
+              <p class="muted" id="coach-status-text">Sẵn sàng đồng hành cùng bạn</p>
+            </div>
+            <button id="btn-clear-chat" class="btn btn-ghost btn-sm">🗑 Xoá chat</button>
+          </div>
+
+          <div class="quick-prompts" id="quick-prompts">
+            <button type="button" class="chip-btn" data-prompt="Đánh giá tiến độ hôm nay của mình và cho mình 1 việc nên làm ngay bây giờ.">📊 Đánh giá hôm nay</button>
+            <button type="button" class="chip-btn" data-prompt="Mình đang bị mất tập trung và muốn cầm điện thoại lướt mạng xã hội. Cứu mình ngay trong 3 bước ngắn!">😵 Đang mất tập trung</button>
+            <button type="button" class="chip-btn" data-prompt="Mình đang bị FOMO muốn mua một món đồ ngoài kế hoạch. Hỏi mình vài câu để tỉnh táo lại nhé!">🛒 Đang bị FOMO</button>
+            <button type="button" class="chip-btn" data-prompt="Giúp mình lên khung giờ buổi tối từ bây giờ đến 23:00 để học xong, vận động và ngủ sớm.">🌙 Lịch tối ngủ trước 23h</button>
+          </div>
+
+          <div id="chat-messages" class="chat-messages"></div>
+
+          <form id="chat-form" class="chat-form">
+            <input type="text" id="chat-input" class="input" placeholder="Nhắn cho Coach (ví dụ: hôm nay mình hơi nản, nên làm gì?)..." autocomplete="off" required />
+            <button type="submit" id="btn-chat-send" class="btn btn-primary">Gửi</button>
+          </form>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Personalize Profile Modal -->
+  <div id="profile-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="card-header" style="margin-bottom: 14px;">
+        <div>
+          <h3>✨ Cá nhân hoá không gian của bạn</h3>
+          <p class="muted">Thêm ảnh, tên, câu tuyên ngôn và chọn tông màu hợp vibe nhất</p>
+        </div>
+        <button id="btn-close-profile" class="btn btn-ghost btn-sm">✕</button>
+      </div>
+
+      <form id="profile-form" class="stack-form" style="margin-bottom: 0;">
+        <div class="profile-upload-row">
+          <label class="upload-tile">
+            <span>🖼️ Chọn ảnh đại diện</span>
+            <small class="muted">Tự động tối ưu nhẹ máy</small>
+            <input type="file" id="input-avatar-file" accept="image/*" hidden />
+          </label>
+          <label class="upload-tile">
+            <span>🌄 Chọn ảnh bìa (Cover)</span>
+            <small class="muted">Ảnh bóng chuyền, cảnh đẹp...</small>
+            <input type="file" id="input-cover-file" accept="image/*" hidden />
+          </label>
+        </div>
+
+        <label class="field-label">Tên / Biệt danh của bạn</label>
+        <input type="text" id="input-profile-name" class="input" placeholder="Ví dụ: Minh, Hòa, ..." maxlength="40" />
+
+        <label class="field-label">Câu tuyên ngôn / Mục tiêu 90 ngày</label>
+        <input type="text" id="input-profile-mantra" class="input" placeholder="Ví dụ: Ngoại hình chỉn chu • Tự tin • Tập trung • Kỷ luật" maxlength="120" />
+
+        <label class="field-label">Tông màu giao diện (Theme)</label>
+        <div class="theme-picker" id="theme-picker">
+          <button type="button" class="theme-dot active" data-theme="emerald" title="Emerald Athlete (Xanh ngọc)">
+            <span style="background: linear-gradient(135deg, #10b981, #06b6d4)"></span> Ngọc lục bảo
+          </button>
+          <button type="button" class="theme-dot" data-theme="ocean" title="Ocean Cyber (Xanh dương)">
+            <span style="background: linear-gradient(135deg, #3b82f6, #06b6d4)"></span> Đại dương
+          </button>
+          <button type="button" class="theme-dot" data-theme="sunset" title="Sunset Volleyball (Cam nhiệt huyết)">
+            <span style="background: linear-gradient(135deg, #f97316, #f59e0b)"></span> Hoàng hôn
+          </button>
+          <button type="button" class="theme-dot" data-theme="violet" title="Midnight Music (Tím trầm)">
+            <span style="background: linear-gradient(135deg, #8b5cf6, #ec4899)"></span> Âm nhạc đêm
+          </button>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" id="btn-reset-photos" class="btn btn-ghost btn-sm">Xoá ảnh đã tải</button>
+          <button type="submit" class="btn btn-primary">Lưu thay đổi</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Cloud Sync Modal -->
+  <div id="sync-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="card-header" style="margin-bottom: 12px;">
+        <div>
+          <h3>☁️ Đồng bộ Cloud (PC ↔ iPhone ↔ iPad)</h3>
+          <p class="muted" id="sync-modal-status">Chưa kết nối Cloud</p>
+        </div>
+        <button id="btn-close-sync" class="btn btn-ghost btn-sm">✕</button>
+      </div>
+
+      <div class="sync-guide-box">
+        <strong>Cài đặt miễn phí 1 lần (Firebase Realtime Database):</strong>
+        <ol>
+          <li>Vào <a href="https://console.firebase.google.com/" target="_blank" rel="noopener noreferrer" class="link-cyan">Firebase Console</a> → Tạo project mới → chọn <strong>Build → Realtime Database → Create Database</strong> (chọn Singapore, chế độ <em>Test mode</em>).</li>
+          <li>Copy đường link dạng <code>https://...-rtdb.asia-southeast1.firebasedatabase.app</code> dán xuống dưới.</li>
+          <li>Tự đặt 1 <strong>Mã đồng bộ bí mật</strong> của riêng bạn → nhập giống nhau trên PC, iPhone và iPad là tự động đồng bộ!</li>
+        </ol>
+      </div>
+
+      <form id="sync-form" class="stack-form" style="margin-bottom: 0;">
+        <label class="field-label">Firebase Database URL</label>
+        <input type="url" id="input-firebase-url" class="input" placeholder="https://ten-project-default-rtdb.asia-southeast1.firebasedatabase.app" autocomplete="off" />
+
+        <label class="field-label">Mã đồng bộ bí mật của riêng bạn (tự đặt, tối thiểu 6 ký tự)</label>
+        <input type="password" id="input-sync-code" class="input" placeholder="Ví dụ: rebuild-2026-cuatoi" autocomplete="off" />
+
+        <div class="modal-actions" style="flex-wrap: wrap; gap: 8px;">
+          <div class="btn-group">
+            <button type="button" id="btn-sync-pull" class="btn btn-ghost btn-sm" title="Lấy dữ liệu mới nhất từ Cloud về máy này">⬇ Tải từ Cloud</button>
+            <button type="button" id="btn-sync-push" class="btn btn-ghost btn-sm" title="Gửi dữ liệu máy này lên Cloud">⬆ Đẩy lên Cloud</button>
+          </div>
+          <button type="submit" class="btn btn-primary">☁️ Lưu & Đồng bộ</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,24 @@
+{
+  "name": "REBUILD — Dự Án Tái Tạo Bản Thân",
+  "short_name": "REBUILD",
+  "description": "Ứng dụng rèn kỷ luật, tập trung, chống FOMO và Coach AI cá nhân.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f6f8fb",
+  "theme_color": "#f6f8fb",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
