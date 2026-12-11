@@ -269,6 +269,27 @@
             <ul id="thoughts-list" class="thoughts-list"></ul>
           </div>
         </div>
+
+        <!-- Study Launchpad (Anti-Distraction Quick Links) -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3>Lối tắt Học tập 📚</h3>
+              <p class="muted">Mở thẳng trang cần học từ đây — không đi qua trang chủ trình duyệt tránh bị cuốn vào mạng xã hội!</p>
+            </div>
+            <button type="button" id="btn-toggle-link-form" class="btn btn-primary btn-sm">+ Thêm trang học</button>
+          </div>
+
+          <form id="study-link-form" class="inline-form hidden" style="margin-top: 0; margin-bottom: 14px;">
+            <input type="text" id="link-emoji" class="input input-emoji" value="📚" maxlength="4" title="Biểu tượng" />
+            <input type="text" id="link-title" class="input" placeholder="Tên trang (VD: Cổng đào tạo, Kaggle, Drive...)" required />
+            <input type="text" id="link-url" class="input" placeholder="Đường link (VD: drive.google.com)" required />
+            <button type="submit" class="btn btn-primary btn-sm">Lưu</button>
+            <button type="button" id="btn-cancel-link" class="btn btn-ghost btn-sm">Huỷ</button>
+          </form>
+
+          <div id="study-links-grid" class="study-links-grid"></div>
+        </div>
       </section>
 
       <!-- TAB 3: FINANCE HUB (CASHFLOW + DEBTS + ANTI-FOMO) -->

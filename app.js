@@ -61,6 +61,12 @@ function formatVND(amount) {
   return new Intl.NumberFormat('vi-VN').format(amount || 0) + 'đ';
 }
 
+const DEFAULT_STUDY_LINKS = [
+  { id: 'sl_drive', emoji: '📁', title: 'Google Drive', url: 'https://drive.google.com' },
+  { id: 'sl_scholar', emoji: '🎓', title: 'Google Scholar', url: 'https://scholar.google.com' },
+  { id: 'sl_github', emoji: '💻', title: 'GitHub', url: 'https://github.com' }
+];
+
 const DEFAULT_PROFILE = {
   name: 'Chiến binh REBUILD',
   mantra: 'Kỷ luật tạo nên tự do — Chỉn chu, tự tin, tập trung mỗi ngày.',
@@ -82,6 +88,7 @@ function loadState() {
         fomo: Array.isArray(parsed.fomo) ? parsed.fomo : [],
         expenses: Array.isArray(parsed.expenses) ? parsed.expenses : [],
         debts: Array.isArray(parsed.debts) ? parsed.debts : [],
+        studyLinks: Array.isArray(parsed.studyLinks) ? parsed.studyLinks : [...DEFAULT_STUDY_LINKS],
         chatHistory: Array.isArray(parsed.chatHistory) ? parsed.chatHistory : [],
         journals: Array.isArray(parsed.journals) ? parsed.journals : [],
         profile: { ...DEFAULT_PROFILE, ...(parsed.profile || {}) },
@@ -98,6 +105,7 @@ function loadState() {
     fomo: [],
     expenses: [],
     debts: [],
+    studyLinks: [...DEFAULT_STUDY_LINKS],
     chatHistory: [],
     journals: [],
     profile: { ...DEFAULT_PROFILE },
@@ -389,6 +397,7 @@ async function syncPull(silent = false) {
       fomo: Array.isArray(cloudData.fomo) ? cloudData.fomo : [],
       expenses: Array.isArray(cloudData.expenses) ? cloudData.expenses : [],
       debts: Array.isArray(cloudData.debts) ? cloudData.debts : [],
+      studyLinks: Array.isArray(cloudData.studyLinks) ? cloudData.studyLinks : [...DEFAULT_STUDY_LINKS],
       chatHistory: Array.isArray(cloudData.chatHistory) ? cloudData.chatHistory : [],
       journals: Array.isArray(cloudData.journals) ? cloudData.journals : [],
       profile: { ...DEFAULT_PROFILE, ...(cloudData.profile || {}) },
@@ -429,6 +438,7 @@ async function syncSmart(silent = true) {
         fomo: Array.isArray(cloudData.fomo) ? cloudData.fomo : [],
         expenses: Array.isArray(cloudData.expenses) ? cloudData.expenses : [],
         debts: Array.isArray(cloudData.debts) ? cloudData.debts : [],
+        studyLinks: Array.isArray(cloudData.studyLinks) ? cloudData.studyLinks : [...DEFAULT_STUDY_LINKS],
         chatHistory: Array.isArray(cloudData.chatHistory) ? cloudData.chatHistory : [],
         journals: Array.isArray(cloudData.journals) ? cloudData.journals : [],
         profile: { ...DEFAULT_PROFILE, ...(cloudData.profile || {}) },
@@ -933,6 +943,45 @@ function startFocusSound(mode) {
   } catch (e) {
     showToast('Trình duyệt chặn âm thanh tự động — bấm lại lần nữa nhé!');
   }
+}
+
+// Study Launchpad (Quick Links)
+function renderStudyLinks() {
+  const grid = document.getElementById('study-links-grid');
+  if (!grid) return;
+  const links = Array.isArray(state.studyLinks) ? state.studyLinks : [];
+  grid.innerHTML = '';
+
+  if (!links.length) {
+    grid.innerHTML = '<div class="empty-state" style="grid-column: 1 / -1;">Chưa có lối tắt nào. Bấm <strong>+ Thêm trang học</strong> để lưu các trang bạn hay dùng!</div>';
+    return;
+  }
+
+  links.forEach(item => {
+    let host = item.url;
+    try { host = new URL(item.url).hostname.replace(/^www\./, ''); } catch (e) {}
+
+    const card = document.createElement('div');
+    card.className = 'study-link-card';
+    card.innerHTML = `
+      <a class="study-link-main" href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer">
+        <div class="study-link-icon">${escapeHtml(item.emoji || '📚')}</div>
+        <div class="study-link-info">
+          <strong>${escapeHtml(item.title)}</strong>
+          <small>${escapeHtml(host)}</small>
+        </div>
+      </a>
+      <button type="button" class="btn-delete-habit" title="Xoá lối tắt">×</button>
+    `;
+    card.querySelector('.btn-delete-habit').addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      state.studyLinks = state.studyLinks.filter(l => l.id !== item.id);
+      saveState();
+      renderStudyLinks();
+    });
+    grid.appendChild(card);
+  });
 }
 
 // Thought Parking Lot
@@ -1946,6 +1995,7 @@ function renderAll() {
   renderTodayTab();
   renderTimer();
   renderThoughts();
+  renderStudyLinks();
   renderFomoTab();
   renderCalendarTab();
   renderJournalTab();
@@ -2045,7 +2095,37 @@ function initEvents() {
     }
   });
 
-  // Thought Parking Lot
+  // Study Launchpad Events
+  const linkForm = document.getElementById('study-link-form');
+  document.getElementById('btn-toggle-link-form').addEventListener('click', () => {
+    linkForm.classList.toggle('hidden');
+    if (!linkForm.classList.contains('hidden')) {
+      document.getElementById('link-title').focus();
+    }
+  });
+  document.getElementById('btn-cancel-link').addEventListener('click', () => {
+    linkForm.classList.add('hidden');
+  });
+  linkForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const emoji = document.getElementById('link-emoji').value.trim() || '📚';
+    const title = document.getElementById('link-title').value.trim();
+    let url = document.getElementById('link-url').value.trim();
+    if (!title || !url) return;
+    if (!/^https?:\/\//i.test(url)) {
+      url = 'https://' + url;
+    }
+    if (!Array.isArray(state.studyLinks)) state.studyLinks = [];
+    state.studyLinks.push({ id: 'sl_' + Date.now(), emoji, title, url });
+    saveState();
+    linkForm.reset();
+    document.getElementById('link-emoji').value = '📚';
+    linkForm.classList.add('hidden');
+    renderStudyLinks();
+    showToast(`📚 Đã lưu lối tắt "${title}" & đồng bộ Cloud!`);
+  });
+
+// Thought Parking Lot
   document.getElementById('thought-form').addEventListener('submit', (e) => {
     e.preventDefault();
     const input = document.getElementById('thought-input');
