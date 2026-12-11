@@ -1528,7 +1528,7 @@ Phong cách giao tiếp:
   const healthSummary = [
     h.height ? `Cao ${h.height}cm` : '',
     h.weight ? `Nặng ${h.weight}kg` : '',
-    h.jump ? `Tầm bật chạm ${h.jump}cm${h.reach ? ' (bật thực +' + Math.max(0, Number(h.jump) - Number(h.reach)) + 'cm)' : ''}` : '',
+    h.jump ? `Sức bật chạm ${h.jump}cm` : '',
     h.runKm ? `Chạy xa nhất ${h.runKm}km${h.runMins ? ' (' + h.runMins + 'p)' : ''}` : ''
   ].filter(Boolean).join(', ') || 'Chưa cập nhật';
 
@@ -1699,14 +1699,7 @@ function renderHealthTab() {
   const jumpEl = document.getElementById('hl-jump-val');
   const extraEl = document.getElementById('hl-extra-val');
   if (jumpEl) jumpEl.textContent = h.jump ? `${h.jump} cm` : '-- cm';
-  if (extraEl) {
-    if (h.jump && h.reach && Number(h.jump) > Number(h.reach)) {
-      const vert = Math.round(Number(h.jump) - Number(h.reach));
-      extraEl.textContent = `Bật thực: +${vert} cm${h.otherPr ? ' • ' + h.otherPr : ''}`;
-    } else {
-      extraEl.textContent = h.otherPr || 'Tầm tay bật nhảy';
-    }
-  }
+  if (extraEl) extraEl.textContent = h.otherPr || 'Tầm bật chạm tối đa 350cm';
 
   const runEl = document.getElementById('hl-run-val');
   const runTimeEl = document.getElementById('hl-run-time');
@@ -1725,7 +1718,6 @@ function renderHealthTab() {
     ['hl-height', h.height],
     ['hl-weight', h.weight],
     ['hl-jump', h.jump],
-    ['hl-reach', h.reach],
     ['hl-run-km', h.runKm],
     ['hl-run-mins', h.runMins],
     ['hl-other-pr', h.otherPr]
@@ -2727,10 +2719,14 @@ function initEvents() {
   document.getElementById('health-metrics-form').addEventListener('submit', (e) => {
     e.preventDefault();
     if (!state.health) state.health = { ...DEFAULT_HEALTH, workouts: [] };
+    const jumpVal = document.getElementById('hl-jump').value.trim();
+    if (jumpVal && Number(jumpVal) > 350) {
+      showToast('Sức bật tối đa là 350 cm nhé!');
+      return;
+    }
     state.health.height = document.getElementById('hl-height').value.trim();
     state.health.weight = document.getElementById('hl-weight').value.trim();
-    state.health.jump = document.getElementById('hl-jump').value.trim();
-    state.health.reach = document.getElementById('hl-reach').value.trim();
+    state.health.jump = jumpVal;
     state.health.runKm = document.getElementById('hl-run-km').value.trim();
     state.health.runMins = document.getElementById('hl-run-mins').value.trim();
     state.health.otherPr = document.getElementById('hl-other-pr').value.trim();
