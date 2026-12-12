@@ -744,13 +744,42 @@
 
         <div id="gamesub-shop" class="sub-panel">
           <div class="card">
-            <div class="empty-state">🛒 Cửa hàng xu sẽ mở ở Giai đoạn 3!</div>
+            <div class="card-header">
+              <h3>🎁 Phần thưởng đời thực</h3>
+              <span id="shop-coins-balance" class="game-chip coins">0 🪙</span>
+            </div>
+
+            <form id="shop-add-reward-form" class="inline-form" style="margin-top:0; margin-bottom:14px;">
+              <input type="text" id="shop-rw-name" class="input" placeholder="Tên phần thưởng (VD: 1h chơi game)..." required />
+              <input type="number" id="shop-rw-cost" class="input input-price" placeholder="Xu" min="1" step="1" required />
+              <button type="submit" class="btn btn-primary btn-sm">+ Thêm</button>
+            </form>
+
+            <div id="shop-custom-list" class="shop-list"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3>✨ Vật phẩm trong app</h3>
+            </div>
+            <div id="shop-app-items" class="shop-list"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3>🧾 Lịch sử đã đổi</h3>
+            </div>
+            <div id="shop-history-list" class="shop-list"></div>
           </div>
         </div>
 
         <div id="gamesub-badges" class="sub-panel">
           <div class="card">
-            <div class="empty-state">🏆 Tủ huy hiệu sẽ mở ở Giai đoạn 3!</div>
+            <div class="card-header">
+              <h3>🏆 Tủ Huy hiệu</h3>
+              <span id="badges-count-label" class="muted small">0/20</span>
+            </div>
+            <div id="badges-grid" class="badges-grid"></div>
           </div>
         </div>
       </section>

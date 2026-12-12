@@ -128,7 +128,16 @@
         customByDate: {} // { 'YYYY-MM-DD': [{ id, title, done }] }
       },
       badges: {},
-      shop: { customRewards: [], inventory: [], history: [] },
+      shop: {
+        customRewards: [
+          { id: 'rw_game',  name: '🎮 1 giờ chơi game thoải mái', cost: 15 },
+          { id: 'rw_drink', name: '🧋 1 ly đồ uống yêu thích',    cost: 25 },
+          { id: 'rw_movie', name: '🎬 1 buổi xem phim thư giãn',  cost: 35 }
+        ],
+        inventory: [],
+        equippedFrame: '',
+        history: []
+      },
       season: { id: currentSeasonId(), stats: { xp: 0, bosses: 0, badges: 0, perfectDays: 0 } },
       seasonHistory: [],
       settings: { fx: true, sound: false, radarOpen: true }
@@ -167,8 +176,9 @@
       },
       badges: g.badges && typeof g.badges === 'object' ? g.badges : {},
       shop: {
-        customRewards: Array.isArray(g.shop?.customRewards) ? g.shop.customRewards : [],
+        customRewards: Array.isArray(g.shop?.customRewards) && g.shop.customRewards.length ? g.shop.customRewards : def.shop.customRewards,
         inventory: Array.isArray(g.shop?.inventory) ? g.shop.inventory : [],
+        equippedFrame: g.shop?.equippedFrame || '',
         history: Array.isArray(g.shop?.history) ? g.shop.history : []
       },
       season: {
@@ -524,10 +534,11 @@
       emit('habit_perfect', { date: payload.date || today });
     }
 
-    // Tự động cập nhật tiến độ nhiệm vụ ngày
+    // Tự động cập nhật tiến độ nhiệm vụ ngày & kiểm tra huy hiệu
     if (event !== 'daily_all_quests') {
       checkQuests(event, payload);
     }
+    checkBadges();
 
     // Hiệu ứng & âm thanh
     if (xpGain > 0 || coinGain > 0) {
@@ -926,6 +937,296 @@
     if (sndToggle) sndToggle.checked = !!g.settings.sound;
   }
 
+  /* ============================================================
+     GIAI ĐOẠN 3: CỬA HÀNG XU & TỦ 20 HUY HIỆU (ACHIEVEMENTS)
+     ============================================================ */
+  const APP_SHOP_ITEMS = [
+    { id: 'item_shield',    icon: '🛡️', name: 'Khiên Streak',       desc: 'Bảo vệ chuỗi khi lỡ 1 ngày (tối đa 3)', cost: 20, consumable: true },
+    { id: 'frame_gold',     icon: '👑', name: 'Khung Avatar Vàng',  desc: 'Viền ánh kim sang trọng cho Avatar',    cost: 40, frame: 'frame-gold' },
+    { id: 'frame_crystal',  icon: '💎', name: 'Khung Avatar Pha Lê', desc: 'Viền gradient xanh-tím nổi bật',       cost: 60, frame: 'frame-crystal' },
+    { id: 'item_soundpack', icon: '🔔', name: 'Âm thanh Chiến thắng', desc: 'Mở & bật âm ting khi nhận thưởng',    cost: 30, consumable: false }
+  ];
+
+  const BADGE_DEFS = [
+    { id: 'b_first_habit', icon: '🌅', name: 'Khởi hành',         rarity: 'common', hint: 'Tick 1 thói quen đầu tiên',       check: (ctx) => ctx.totalHabits >= 1 },
+    { id: 'b_perfect_day', icon: '✨', name: 'Ngày hoàn hảo',     rarity: 'common', hint: 'Hoàn thành 100% thói quen 1 ngày', check: (ctx) => ctx.perfectDays >= 1 },
+    { id: 'b_streak_7',    icon: '🔥', name: 'Tuần lễ thép',      rarity: 'rare',   hint: 'Chuỗi kỷ luật ≥ 7 ngày',          check: (ctx) => ctx.streak >= 7 },
+    { id: 'b_streak_30',   icon: '🌋', name: 'Bất bại 30 ngày',   rarity: 'epic',   hint: 'Chuỗi kỷ luật ≥ 30 ngày',         check: (ctx) => ctx.streak >= 30 },
+    { id: 'b_streak_100',  icon: '👑', name: 'Huyền thoại 100d',  rarity: 'epic',   hint: 'Chuỗi kỷ luật ≥ 100 ngày',        check: (ctx) => ctx.streak >= 100 },
+    { id: 'b_pomo_1',      icon: '⏱️', name: 'Bước chân học giả', rarity: 'common', hint: 'Hoàn thành 1 phiên Pomodoro',     check: (ctx) => ctx.totalPomos >= 1 },
+    { id: 'b_pomo_20',     icon: '🧠', name: 'Tập trung sâu',     rarity: 'rare',   hint: 'Hoàn thành 20 phiên Pomodoro',    check: (ctx) => ctx.totalPomos >= 20 },
+    { id: 'b_pomo_100',    icon: '🎓', name: 'Đại học giả',       rarity: 'epic',   hint: 'Hoàn thành 100 phiên Pomodoro',   check: (ctx) => ctx.totalPomos >= 100 },
+    { id: 'b_wk_1',        icon: '🏐', name: 'Lên sân',           rarity: 'common', hint: 'Ghi 1 buổi tập luyện',            check: (ctx) => ctx.workouts >= 1 },
+    { id: 'b_wk_15',       icon: '💪', name: 'Chiến binh thể lực', rarity: 'rare',  hint: 'Ghi 15 buổi tập luyện',           check: (ctx) => ctx.workouts >= 15 },
+    { id: 'b_run_5k',      icon: '🏃', name: 'Chinh phục 5km',    rarity: 'rare',   hint: 'Chạy xa nhất ≥ 5 km',             check: (ctx) => ctx.runKm >= 5 },
+    { id: 'b_jump_300',    icon: '🚀', name: 'Chạm mốc 300cm',    rarity: 'epic',   hint: 'Đạt sức bật ≥ 300 cm',            check: (ctx) => ctx.jump >= 300 },
+    { id: 'b_fomo_1',      icon: '🛡️', name: 'Kháng cám dỗ',      rarity: 'common', hint: 'Thắng FOMO lần đầu',              check: (ctx) => ctx.fomoWins >= 1 },
+    { id: 'b_fomo_1m',     icon: '💎', name: 'Cứu 1 triệu',       rarity: 'epic',   hint: 'Cứu ≥ 1.000.000đ khỏi FOMO',      check: (ctx) => ctx.fomoSaved >= 1000000 },
+    { id: 'b_debt_1',      icon: '⚔️', name: 'Diệt Boss Nợ',      rarity: 'rare',   hint: 'Trả hết 1 khoản nợ',              check: (ctx) => ctx.debtsPaid >= 1 },
+    { id: 'b_journal_1',   icon: '📖', name: 'Trang sử đầu',      rarity: 'common', hint: 'Viết 1 trang nhật ký',            check: (ctx) => ctx.journals >= 1 },
+    { id: 'b_journal_30',  icon: '📜', name: 'Nhà biên niên',     rarity: 'epic',   hint: 'Viết 30 trang nhật ký',           check: (ctx) => ctx.journals >= 30 },
+    { id: 'b_lv_5',        icon: '⭐', name: 'Học đồ thực thụ',   rarity: 'common', hint: 'Đạt Level 5',                     check: (ctx) => ctx.level >= 5 },
+    { id: 'b_lv_10',       icon: '🗡️', name: 'Chiến binh',        rarity: 'rare',   hint: 'Đạt Level 10',                    check: (ctx) => ctx.level >= 10 },
+    { id: 'b_lv_20',       icon: '🐉', name: 'Đại kiếm sĩ',       rarity: 'epic',   hint: 'Đạt Level 20',                    check: (ctx) => ctx.level >= 20 }
+  ];
+
+  function collectBadgeContext() {
+    const appState = getAppState() || {};
+    const g = getGameState();
+    let totalHabits = 0;
+    let totalPomos = 0;
+    const habitCount = (appState.habits || []).length;
+    let perfectDays = 0;
+    Object.values(appState.logs || {}).forEach(l => {
+      const done = Array.isArray(l.completed) ? l.completed.length : 0;
+      totalHabits += done;
+      totalPomos += (l.focusSessions || 0);
+      if (habitCount > 0 && done >= habitCount) perfectDays++;
+    });
+    const fomoSkipped = (appState.fomo || []).filter(i => i.status === 'skipped');
+    const fomoSaved = fomoSkipped.reduce((s, i) => s + Number(i.price || 0), 0);
+    const debtsPaid = (appState.debts || []).filter(d => Number(d.total || 0) > 0 && Number(d.paid || 0) >= Number(d.total || 0)).length;
+    const streak = typeof global.calcOverallStreak === 'function' ? global.calcOverallStreak() : 0;
+    return {
+      totalHabits,
+      perfectDays,
+      totalPomos,
+      streak,
+      workouts: appState.health?.workouts?.length || 0,
+      runKm: Number(appState.health?.runKm || 0),
+      jump: Number(appState.health?.jump || 0),
+      fomoWins: fomoSkipped.length,
+      fomoSaved,
+      debtsPaid,
+      journals: (appState.journals || []).length,
+      level: g ? getLevelInfo(g.xp).level : 1
+    };
+  }
+
+  function checkBadges(silent = false) {
+    const g = getGameState();
+    if (!g) return;
+    if (!g.badges || typeof g.badges !== 'object') g.badges = {};
+    const ctx = collectBadgeContext();
+    const today = todayKey();
+    let unlockedNew = [];
+
+    BADGE_DEFS.forEach(b => {
+      if (g.badges[b.id]) return;
+      if (b.check(ctx)) {
+        g.badges[b.id] = today;
+        if (g.season?.stats) g.season.stats.badges = (g.season.stats.badges || 0) + 1;
+        unlockedNew.push(b);
+      }
+    });
+
+    if (unlockedNew.length) {
+      persist();
+      if (!silent) {
+        const first = unlockedNew[0];
+        if (typeof global.showToast === 'function') {
+          global.showToast(`🏆 Mở khoá huy hiệu: ${first.icon} ${first.name}!`);
+        }
+        spawnConfettiBurst();
+      }
+    }
+  }
+
+  async function buyCustomReward(rewardId) {
+    const g = getGameState();
+    if (!g) return;
+    const rw = (g.shop.customRewards || []).find(r => r.id === rewardId);
+    if (!rw) return;
+    const ok = typeof global.uiConfirm === 'function'
+      ? await global.uiConfirm({
+          icon: '🎁',
+          title: 'Đổi phần thưởng',
+          message: `Dùng ${rw.cost} 🪙 để đổi "${rw.name}"?`,
+          okText: `Đổi (${rw.cost} 🪙)`
+        })
+      : true;
+    if (!ok) return;
+    if (spendCoins(rw.cost, rw.name)) {
+      if (typeof global.showToast === 'function') {
+        global.showToast(`🎉 Đã đổi "${rw.name}"! Tận hưởng nhé!`);
+      }
+    }
+  }
+
+  async function buyAppItem(itemId) {
+    const g = getGameState();
+    if (!g) return;
+    const item = APP_SHOP_ITEMS.find(i => i.id === itemId);
+    if (!item) return;
+
+    if (item.id === 'item_shield') {
+      if (g.shields >= GAME_RULES.maxShields) {
+        if (typeof global.showToast === 'function') global.showToast(`Bạn đã giữ tối đa ${GAME_RULES.maxShields} Khiên Streak.`);
+        return;
+      }
+    } else if (g.shop.inventory.includes(item.id)) {
+      // Nếu là khung avatar đã sở hữu -> bật/tắt trang bị
+      if (item.frame) {
+        g.shop.equippedFrame = g.shop.equippedFrame === item.frame ? '' : item.frame;
+        persist();
+        renderAll();
+        if (typeof global.showToast === 'function') {
+          global.showToast(g.shop.equippedFrame ? `✨ Đã trang bị ${item.name}!` : 'Đã tháo khung Avatar.');
+        }
+      }
+      return;
+    }
+
+    const ok = typeof global.uiConfirm === 'function'
+      ? await global.uiConfirm({
+          icon: item.icon,
+          title: `Mua ${item.name}`,
+          message: `Dùng ${item.cost} 🪙 để mua "${item.name}"?`,
+          okText: `Mua (${item.cost} 🪙)`
+        })
+      : true;
+    if (!ok) return;
+    if (!spendCoins(item.cost, item.name)) return;
+
+    if (item.id === 'item_shield') {
+      g.shields = Math.min(GAME_RULES.maxShields, (g.shields || 0) + 1);
+    } else {
+      if (!g.shop.inventory.includes(item.id)) g.shop.inventory.push(item.id);
+      if (item.frame) g.shop.equippedFrame = item.frame;
+      if (item.id === 'item_soundpack') g.settings.sound = true;
+    }
+    persist();
+    renderAll();
+    if (typeof global.showToast === 'function') global.showToast(`✨ Đã sở hữu ${item.name}!`);
+  }
+
+  function renderShopUI() {
+    const g = getGameState();
+    if (!g) return;
+    const balEl = document.getElementById('shop-coins-balance');
+    if (balEl) balEl.textContent = `${g.coins} 🪙`;
+
+    // 1. Phần thưởng đời thực
+    const customWrap = document.getElementById('shop-custom-list');
+    if (customWrap) {
+      customWrap.innerHTML = '';
+      const list = g.shop.customRewards || [];
+      if (!list.length) {
+        customWrap.innerHTML = '<div class="empty-state">Chưa có phần thưởng nào.</div>';
+      } else {
+        list.forEach(rw => {
+          const row = document.createElement('div');
+          row.className = 'shop-row';
+          row.innerHTML = `
+            <div>
+              <strong>${rw.name.replace(/</g, '&lt;')}</strong>
+              <div class="muted small">${rw.cost} 🪙</div>
+            </div>
+            <div class="btn-group">
+              <button type="button" class="btn btn-primary btn-sm btn-buy-rw" ${g.coins < rw.cost ? 'disabled' : ''}>Đổi (${rw.cost} 🪙)</button>
+              <button type="button" class="btn-delete-habit btn-del-rw" title="Xoá">×</button>
+            </div>
+          `;
+          row.querySelector('.btn-buy-rw').addEventListener('click', () => buyCustomReward(rw.id));
+          row.querySelector('.btn-del-rw').addEventListener('click', async () => {
+            const ok = typeof global.uiConfirm === 'function'
+              ? await global.uiConfirm({ icon: '🗑️', title: 'Xoá phần thưởng', message: `Xoá "${rw.name}"?`, okText: 'Xoá', danger: true })
+              : true;
+            if (!ok) return;
+            g.shop.customRewards = g.shop.customRewards.filter(x => x.id !== rw.id);
+            persist();
+            renderShopUI();
+          });
+          customWrap.appendChild(row);
+        });
+      }
+    }
+
+    // 2. Vật phẩm trong app
+    const appWrap = document.getElementById('shop-app-items');
+    if (appWrap) {
+      appWrap.innerHTML = '';
+      APP_SHOP_ITEMS.forEach(item => {
+        const owned = !item.consumable && g.shop.inventory.includes(item.id);
+        const equipped = item.frame && g.shop.equippedFrame === item.frame;
+        let btnText = `Mua (${item.cost} 🪙)`;
+        if (item.id === 'item_shield') btnText = `Mua (${g.shields}/${GAME_RULES.maxShields})`;
+        else if (owned && item.frame) btnText = equipped ? 'Đang dùng' : 'Trang bị';
+        else if (owned) btnText = 'Đã sở hữu';
+
+        const row = document.createElement('div');
+        row.className = 'shop-row';
+        row.innerHTML = `
+          <div>
+            <strong>${item.icon} ${item.name}</strong>
+            <div class="muted small">${item.desc}</div>
+          </div>
+          <button type="button" class="btn ${owned ? 'btn-accent' : 'btn-primary'} btn-sm btn-buy-app" ${(!owned && g.coins < item.cost) || (owned && !item.frame) ? 'disabled' : ''}>${btnText}</button>
+        `;
+        row.querySelector('.btn-buy-app').addEventListener('click', () => buyAppItem(item.id));
+        appWrap.appendChild(row);
+      });
+    }
+
+    // 3. Lịch sử đã đổi (có đánh dấu "Đã dùng")
+    const histWrap = document.getElementById('shop-history-list');
+    if (histWrap) {
+      histWrap.innerHTML = '';
+      const hist = (g.shop.history || []).slice(0, 20);
+      if (!hist.length) {
+        histWrap.innerHTML = '<div class="empty-state">Chưa đổi phần thưởng nào.</div>';
+      } else {
+        hist.forEach(tx => {
+          const row = document.createElement('div');
+          row.className = `shop-row ${tx.used ? 'used-tx' : ''}`;
+          row.innerHTML = `
+            <div>
+              <strong>${tx.reason.replace(/</g, '&lt;')}</strong>
+              <div class="muted small">${tx.date} • -${tx.cost} 🪙</div>
+            </div>
+            <button type="button" class="btn ${tx.used ? 'btn-ghost' : 'btn-accent'} btn-sm btn-toggle-used">${tx.used ? '✓ Đã dùng' : 'Đánh dấu dùng'}</button>
+          `;
+          row.querySelector('.btn-toggle-used').addEventListener('click', () => {
+            tx.used = !tx.used;
+            persist();
+            renderShopUI();
+          });
+          histWrap.appendChild(row);
+        });
+      }
+    }
+  }
+
+  function renderBadgesUI() {
+    const g = getGameState();
+    const grid = document.getElementById('badges-grid');
+    const countEl = document.getElementById('badges-count-label');
+    if (!g || !grid) return;
+
+    const unlockedMap = g.badges || {};
+    const unlockedCount = BADGE_DEFS.filter(b => unlockedMap[b.id]).length;
+    if (countEl) countEl.textContent = `${unlockedCount}/${BADGE_DEFS.length}`;
+
+    const rarityLabel = { common: 'Thường', rare: 'Hiếm', epic: 'Sử thi' };
+    grid.innerHTML = '';
+    BADGE_DEFS.forEach(b => {
+      const dateUnlocked = unlockedMap[b.id];
+      const card = document.createElement('div');
+      card.className = `badge-card rarity-${b.rarity} ${dateUnlocked ? 'unlocked' : ''}`;
+      card.innerHTML = `
+        <div class="badge-icon">${b.icon}</div>
+        <div class="badge-info">
+          <div class="badge-head">
+            <strong>${b.name}</strong>
+            <span class="rarity-tag rarity-${b.rarity}">${rarityLabel[b.rarity]}</span>
+          </div>
+          <small class="muted">${dateUnlocked ? `Mở ngày ${dateUnlocked}` : b.hint}</small>
+        </div>
+      `;
+      grid.appendChild(card);
+    });
+  }
+
   // Vẽ biểu đồ Radar 5 cạnh bằng SVG thuần
   function renderRadarSVG() {
     const container = document.getElementById('game-radar-svg-wrap');
@@ -1055,15 +1356,44 @@
       if (toggleBtn) toggleBtn.textContent = isOpen ? '▾ 5 chỉ số' : '▸ 5 chỉ số';
     }
 
+    // Áp dụng khung Avatar đã trang bị (nếu có)
+    const avatarWrap = document.getElementById('btn-change-avatar');
+    if (avatarWrap) {
+      avatarWrap.classList.remove('frame-gold', 'frame-crystal');
+      if (g?.shop?.equippedFrame) avatarWrap.classList.add(g.shop.equippedFrame);
+    }
+
     renderRadarSVG();
     renderQuestsUI();
     renderGameHubCharacter();
+    renderShopUI();
+    renderBadgesUI();
   }
 
   // Khởi tạo sự kiện UI cho Game Engine
   function init() {
     const appState = getAppState();
     if (appState) migrate(appState);
+    checkBadges(true);
+
+    // Form thêm phần thưởng đời thực trong Cửa hàng
+    const rwForm = document.getElementById('shop-add-reward-form');
+    if (rwForm && !rwForm.dataset.bound) {
+      rwForm.dataset.bound = '1';
+      rwForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const g = getGameState();
+        if (!g) return;
+        const name = document.getElementById('shop-rw-name').value.trim();
+        const cost = Math.max(1, Math.floor(Number(document.getElementById('shop-rw-cost').value)));
+        if (!name || !cost) return;
+        g.shop.customRewards.push({ id: 'rw_' + Date.now(), name, cost });
+        persist();
+        rwForm.reset();
+        renderShopUI();
+        if (typeof global.showToast === 'function') global.showToast(`🎁 Đã thêm phần thưởng "${name}"!`);
+      });
+    }
 
     // Chuyển chế độ Nhiệm vụ tự đặt (Hôm nay / Ngày mai)
     document.querySelectorAll('.plan-mode-btn').forEach(btn => {

@@ -214,6 +214,107 @@
   gap: 10px;
 }
 
+/* Cửa hàng xu & Khung Avatar */
+.shop-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.shop-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 14px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+
+.shop-row.used-tx {
+  opacity: 0.62;
+}
+
+.shop-row .btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.profile-avatar-wrap.frame-gold {
+  border-color: #f59e0b !important;
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.28), 0 8px 20px rgba(245, 158, 11, 0.25) !important;
+}
+
+.profile-avatar-wrap.frame-crystal {
+  border-color: #6366f1 !important;
+  box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.28), 0 8px 22px rgba(99, 102, 241, 0.28) !important;
+}
+
+/* Tủ 20 Huy hiệu */
+.badges-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+}
+
+.badge-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 13px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  opacity: 0.48;
+  filter: grayscale(0.85);
+  transition: all 0.2s ease;
+}
+
+.badge-card.unlocked {
+  opacity: 1;
+  filter: none;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.badge-card.unlocked.rarity-common { border-color: #a7f3d0; background: #ecfdf5; }
+.badge-card.unlocked.rarity-rare   { border-color: #bae6fd; background: #f0f9ff; }
+.badge-card.unlocked.rarity-epic   { border-color: #ddd6fe; background: #f5f3ff; }
+
+.badge-icon {
+  font-size: 24px;
+  flex-shrink: 0;
+}
+
+.badge-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.badge-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.badge-head strong {
+  font-size: 13.5px;
+  color: var(--text);
+}
+
+.rarity-tag {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 999px;
+}
+
+.rarity-tag.rarity-common { background: #d1fae5; color: #065f46; }
+.rarity-tag.rarity-rare   { background: #e0f2fe; color: #0369a1; }
+.rarity-tag.rarity-epic   { background: #ede9fe; color: #6d28d9; }
+
 /* Modal chi tiết 5 chỉ số */
 .game-stat-detail-row {
   padding: 10px 12px;
