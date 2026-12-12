@@ -1,8 +1,10 @@
-const CACHE_NAME = 'rebuild-pwa-v19';
+const CACHE_NAME = 'rebuild-pwa-v20';
 const ASSETS = [
   './',
   './index.html',
   './styles.css',
+  './game.css',
+  './game.js',
   './app.js',
   './manifest.json',
   './icon-192.png',

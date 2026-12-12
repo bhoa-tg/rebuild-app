@@ -108,6 +108,7 @@ function loadState() {
         chatHistory: Array.isArray(parsed.chatHistory) ? parsed.chatHistory : [],
         journals: Array.isArray(parsed.journals) ? parsed.journals : [],
         profile: { ...DEFAULT_PROFILE, ...(parsed.profile || {}) },
+        game: parsed.game || null,
         updatedAt: parsed.updatedAt || 0
       };
     }
@@ -126,11 +127,14 @@ function loadState() {
     chatHistory: [],
     journals: [],
     profile: { ...DEFAULT_PROFILE },
+    game: null,
     updatedAt: 0
   };
 }
 
 let state = loadState();
+window.state = state;
+if (window.Game) window.Game.migrate(state);
 let cloudSyncTimer = null;
 
 function saveState(skipCloud = false) {
@@ -296,11 +300,13 @@ function renderProfile() {
   const { xp, level, progressPct } = calcXPAndLevel();
 
   document.getElementById('header-brand-name').textContent = displayName;
-  document.getElementById('header-level-badge').textContent = `LV.${level}`;
   document.getElementById('profile-display-name').textContent = displayName;
-  document.getElementById('profile-level-pill').textContent = `LV.${level} • ${xp} XP`;
   document.getElementById('profile-mantra').textContent = `"${p.mantra || DEFAULT_PROFILE.mantra}"`;
-  document.getElementById('xp-bar-fill').style.width = `${progressPct}%`;
+  if (!window.Game) {
+    document.getElementById('header-level-badge').textContent = `LV.${level}`;
+    document.getElementById('profile-level-pill').textContent = `LV.${level} • ${xp} XP`;
+    document.getElementById('xp-bar-fill').style.width = `${progressPct}%`;
+  }
 
   // Avatar (Header + Hero)
   const hImg = document.getElementById('header-avatar-img');
@@ -507,8 +513,11 @@ async function syncPull(silent = false) {
       chatHistory: Array.isArray(cloudData.chatHistory) ? cloudData.chatHistory : [],
       journals: Array.isArray(cloudData.journals) ? cloudData.journals : [],
       profile: { ...DEFAULT_PROFILE, ...(cloudData.profile || {}) },
+      game: window.Game ? window.Game.mergeCloud(state.game, cloudData.game) : (cloudData.game || state.game),
       updatedAt: cloudData.updatedAt || Date.now()
     };
+    window.state = state;
+    if (window.Game) window.Game.migrate(state);
     applySyncedPrefs(cloudData);
     saveState(true);
     renderAll();
@@ -553,8 +562,11 @@ async function syncSmart(silent = true) {
         chatHistory: Array.isArray(cloudData.chatHistory) ? cloudData.chatHistory : [],
         journals: Array.isArray(cloudData.journals) ? cloudData.journals : [],
         profile: { ...DEFAULT_PROFILE, ...(cloudData.profile || {}) },
+        game: window.Game ? window.Game.mergeCloud(state.game, cloudData.game) : (cloudData.game || state.game),
         updatedAt: cloudTime
       };
+      window.state = state;
+      if (window.Game) window.Game.migrate(state);
       saveState(true);
       renderAll();
       setSyncBadge('synced', 'Đã đồng bộ');
@@ -749,15 +761,23 @@ function renderTodayTab() {
 }
 
 function toggleHabit(habitId) {
-  const log = getDayLog();
+  const today = getDateKey();
+  const log = getDayLog(today);
   const idx = log.completed.indexOf(habitId);
-  if (idx >= 0) {
+  const wasDone = idx >= 0;
+  if (wasDone) {
     log.completed.splice(idx, 1);
   } else {
     log.completed.push(habitId);
     playSoftChime(580, 0.08);
   }
+  const validIds = new Set(state.habits.map(h => h.id));
+  const doneCount = log.completed.filter(id => validIds.has(id)).length;
+  const isAllDone = state.habits.length > 0 && doneCount >= state.habits.length;
   saveState();
+  if (window.Game) {
+    window.Game.emit(wasDone ? 'habit_untick' : 'habit_tick', { habitId, date: today, isAllDone });
+  }
   renderAll();
 }
 
@@ -845,6 +865,9 @@ function onTimerComplete() {
     log.focusMinutes = (log.focusMinutes || 0) + timer.workMins;
     log.focusSessions = (log.focusSessions || 0) + 1;
     saveState();
+    if (window.Game) {
+      window.Game.emit('pomodoro_done', { mins: timer.workMins, sessionId: `${getDateKey()}_${log.focusSessions}_${Date.now()}` });
+    }
     showToast(`🎉 Hoàn thành ${timer.workMins} phút tập trung! Nghỉ ${timer.breakMins} phút nhé.`);
     timer.isBreak = true;
     timer.totalSec = timer.breakMins * 60;
@@ -1272,8 +1295,9 @@ function renderFomoTab() {
             if (!amt || amt <= 0) return;
             const actual = Math.min(rem, amt);
             d.paid = paid + actual;
+            const txId = Date.now().toString();
             state.expenses.unshift({
-              id: Date.now().toString(),
+              id: txId,
               type: 'out',
               name: `Trả nợ: ${d.name}`,
               amount: actual,
@@ -1281,6 +1305,9 @@ function renderFomoTab() {
               date: getDateKey()
             });
             saveState();
+            if (window.Game) {
+              window.Game.emit(d.paid >= total ? 'debt_paid_full' : 'debt_paid_partial', { debtId: d.id, txId, amount: actual });
+            }
             showToast(`💪 Tuyệt vời! Đã trả ${formatVND(actual)} cho "${d.name}"`);
             renderAll();
           });
@@ -1306,6 +1333,9 @@ function renderFomoTab() {
               date: getDateKey()
             });
             saveState();
+            if (window.Game) {
+              window.Game.emit('debt_paid_full', { debtId: d.id, amount: rem });
+            }
             showToast(`🎉 Chúc mừng! Bạn đã xoá sạch nợ "${d.name}"!`);
             renderAll();
           });
@@ -1362,6 +1392,7 @@ function renderFomoTab() {
       div.querySelector('.btn-skip-fomo').addEventListener('click', () => {
         item.status = 'skipped';
         saveState();
+        if (window.Game) window.Game.emit('fomo_resisted', { itemId: item.id, price: item.price });
         showToast(`🔥 Tuyệt vời! Bạn vừa cứu được ${formatVND(item.price)} khỏi FOMO!`);
         renderAll();
       });
@@ -1378,6 +1409,7 @@ function renderFomoTab() {
             date: getDateKey()
           });
           saveState();
+          if (window.Game) window.Game.emit('fomo_bought', { itemId: item.id });
           showToast('Đã chuyển vào danh sách chi tiêu hôm nay.');
           renderAll();
         });
@@ -2157,6 +2189,7 @@ async function handleJournalSave(useAI) {
       createdAt: Date.now()
     });
     saveState();
+    if (window.Game) window.Game.emit('journal_done', { date: dateVal });
     rawInput.value = '';
     renderJournalTab();
     showToast('💾 Đã lưu nhật ký & đồng bộ Cloud!');
@@ -2228,6 +2261,7 @@ ${rawText}
       createdAt: Date.now()
     });
     saveState();
+    if (window.Game) window.Game.emit('journal_done', { date: dateVal });
     rawInput.value = '';
     renderJournalTab();
     showToast('✨ AI đã viết lại & lưu trang nhật ký vào Cloud!');
@@ -2264,6 +2298,7 @@ function renderAll() {
   renderJournalTab();
   renderProgressTab();
   renderCoachTab();
+  if (window.Game) window.Game.renderAll();
 }
 
 function initEvents() {
@@ -2313,11 +2348,17 @@ function initEvents() {
     });
   });
 
-  // Daily Note autosave
-  document.getElementById('daily-note').addEventListener('input', (e) => {
+  // Daily Note autosave + Game hook on blur
+  const dailyNoteEl = document.getElementById('daily-note');
+  dailyNoteEl.addEventListener('input', (e) => {
     const log = getDayLog();
     log.note = e.target.value;
     saveState();
+  });
+  dailyNoteEl.addEventListener('blur', (e) => {
+    if (e.target.value.trim().length >= 5 && window.Game) {
+      window.Game.emit('daily_note_done', { date: getDateKey() });
+    }
   });
 
   // Copy Coach Report
@@ -2745,7 +2786,10 @@ function initEvents() {
   document.getElementById('health-metrics-form').addEventListener('submit', (e) => {
     e.preventDefault();
     if (!state.health) state.health = { ...DEFAULT_HEALTH, workouts: [] };
+    const prevJump = Number(state.health.jump || 0);
+    const prevRunKm = Number(state.health.runKm || 0);
     const jumpVal = document.getElementById('hl-jump').value.trim();
+    const runKmVal = document.getElementById('hl-run-km').value.trim();
     if (jumpVal && Number(jumpVal) > 350) {
       showToast('Sức bật tối đa là 350 cm nhé!');
       return;
@@ -2753,10 +2797,18 @@ function initEvents() {
     state.health.height = document.getElementById('hl-height').value.trim();
     state.health.weight = document.getElementById('hl-weight').value.trim();
     state.health.jump = jumpVal;
-    state.health.runKm = document.getElementById('hl-run-km').value.trim();
+    state.health.runKm = runKmVal;
     state.health.runMins = document.getElementById('hl-run-mins').value.trim();
     state.health.otherPr = document.getElementById('hl-other-pr').value.trim();
     saveState();
+    if (window.Game) {
+      if (prevJump > 0 && Number(jumpVal) > prevJump) {
+        window.Game.emit('pr_broken', { metric: 'jump', value: Number(jumpVal) });
+      }
+      if (prevRunKm > 0 && Number(runKmVal) > prevRunKm) {
+        window.Game.emit('pr_broken', { metric: 'runKm', value: Number(runKmVal) });
+      }
+    }
     renderHealthTab();
     showToast('💪 Đã lưu chỉ số sức khoẻ & đồng bộ Cloud!');
   });
@@ -2769,14 +2821,16 @@ function initEvents() {
     if (!mins) return;
     if (!state.health) state.health = { ...DEFAULT_HEALTH, workouts: [] };
     if (!Array.isArray(state.health.workouts)) state.health.workouts = [];
+    const workoutId = 'wk_' + Date.now();
     state.health.workouts.unshift({
-      id: 'wk_' + Date.now(),
+      id: workoutId,
       sport,
       mins,
       note,
       date: getDateKey()
     });
     saveState();
+    if (window.Game) window.Game.emit('workout_log', { workoutId, sport, mins });
     e.target.reset();
     renderHealthTab();
     showToast(`🔥 Đã ghi ${sport} (${mins} phút)!`);
@@ -2862,6 +2916,7 @@ function initEvents() {
 }
 
 initEvents();
+if (window.Game) window.Game.init();
 renderAll();
 syncSmart(true);
 if (getGCalToken()) fetchGCalEvents(true);
