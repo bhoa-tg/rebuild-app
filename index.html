@@ -73,146 +73,149 @@
     <!-- Main Content -->
     <main class="main-content">
 
-      <!-- TAB 1: TODAY (ULTRA-CLEAN) -->
+      <!-- TAB 1: TODAY (RESPONSIVE 2-COL BENTO ON LAPTOP & IPAD LANDSCAPE) -->
       <section id="tab-today" class="tab-panel active">
-        <!-- Slim Profile Hero Card -->
-        <div class="profile-hero-card">
-          <div class="profile-cover" id="profile-cover">
-            <button id="btn-change-cover" class="cover-edit-btn" title="Đổi ảnh bìa">📷</button>
-          </div>
-          <div class="profile-hero-body slim-hero">
-            <div class="profile-identity" style="margin-bottom: 0;">
-              <div class="profile-avatar-wrap" id="btn-change-avatar" title="Đổi ảnh đại diện">
-                <img id="profile-avatar-img" class="avatar-img hidden" alt="Avatar" />
-                <div id="profile-avatar-fallback" class="avatar-fallback">R</div>
-                <span class="avatar-cam-badge">📷</span>
+        <div class="today-bento">
+          <!-- Left Column: Profile + Quest Strip + Evening Note -->
+          <div class="today-col-left">
+            <div class="profile-hero-card">
+              <div class="profile-cover" id="profile-cover">
+                <button id="btn-change-cover" class="cover-edit-btn" title="Đổi ảnh bìa">📷</button>
               </div>
-              <div class="profile-text">
-                <div class="profile-name-row">
-                  <h2 id="profile-display-name">REBUILD</h2>
-                  <span id="profile-level-pill" class="level-badge">LV.1 • Tân binh</span>
-                  <span class="game-chip coins" title="Xu tích luỹ">🪙 <span id="game-coins-val">0</span></span>
-                </div>
-                <p id="profile-mantra" class="profile-mantra">"Kỷ luật tạo nên tự do."</p>
-                <div class="game-xp-row">
-                  <div class="xp-bar-wrap">
-                    <div id="xp-bar-fill" class="xp-bar-fill" style="width: 0%"></div>
+              <div class="profile-hero-body slim-hero">
+                <div class="profile-identity" style="margin-bottom: 0;">
+                  <div class="profile-avatar-wrap" id="btn-change-avatar" title="Đổi ảnh đại diện">
+                    <img id="profile-avatar-img" class="avatar-img hidden" alt="Avatar" />
+                    <div id="profile-avatar-fallback" class="avatar-fallback">R</div>
+                    <span class="avatar-cam-badge">📷</span>
                   </div>
-                  <span id="game-xp-text" class="game-xp-label">0/100 XP</span>
+                  <div class="profile-text">
+                    <div class="profile-name-row">
+                      <h2 id="profile-display-name">REBUILD</h2>
+                      <span id="profile-level-pill" class="level-badge">LV.1 • Tân binh</span>
+                      <span class="game-chip coins" title="Xu tích luỹ">🪙 <span id="game-coins-val">0</span></span>
+                    </div>
+                    <p id="profile-mantra" class="profile-mantra">"Kỷ luật tạo nên tự do."</p>
+                    <div class="game-xp-row">
+                      <div class="xp-bar-wrap">
+                        <div id="xp-bar-fill" class="xp-bar-fill" style="width: 0%"></div>
+                      </div>
+                      <span id="game-xp-text" class="game-xp-label">0/100 XP</span>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
-        </div>
 
-        <!-- 1-Line Compact Quest Bar (Click -> Nhân vật -> Nhiệm vụ) -->
-        <button type="button" id="today-quest-strip" class="quest-strip-btn">
-          <span>🎯 <strong id="today-quest-summary">0/3 nhiệm vụ hệ thống</strong></span>
-          <span class="muted small">Xem ▸</span>
-        </button>
+            <button type="button" id="today-quest-strip" class="quest-strip-btn">
+              <span>🎯 <strong id="today-quest-summary">0/3 nhiệm vụ hệ thống</strong></span>
+              <span class="muted small">Xem ▸</span>
+            </button>
 
-        <!-- Unified Today Tasks Card (Habits + Custom Tasks / Tomorrow Plan) -->
-        <div class="card">
-          <div class="card-header">
-            <div style="display:flex; align-items:center; gap:8px;">
-              <h3>Việc hôm nay</h3>
-              <span id="today-percent" class="level-badge">0%</span>
+            <!-- Evening Check-in (Auto-shown after 20:00) -->
+            <div id="evening-checkin-card" class="card hidden">
+              <div class="card-header">
+                <h3>🌙 Ghi chú cuối ngày</h3>
+                <button id="btn-copy-coach" class="btn btn-accent btn-sm">📋 Copy</button>
+              </div>
+
+              <div class="mood-selector">
+                <span class="mood-label">Năng lượng</span>
+                <div class="mood-buttons" id="mood-buttons">
+                  <button type="button" class="mood-btn" data-mood="1" title="Mệt">😫</button>
+                  <button type="button" class="mood-btn" data-mood="2" title="Hơi chùng">😕</button>
+                  <button type="button" class="mood-btn" data-mood="3" title="Ổn">🙂</button>
+                  <button type="button" class="mood-btn" data-mood="4" title="Tốt">💪</button>
+                  <button type="button" class="mood-btn" data-mood="5" title="Rất tốt">🔥</button>
+                </div>
+              </div>
+
+              <textarea id="daily-note" class="textarea" rows="2" placeholder="Ghi nhanh vài dòng..."></textarea>
             </div>
-            <div class="plan-mode-switch">
-              <button type="button" class="plan-mode-btn active" data-mode="today">Hôm nay</button>
-              <button type="button" class="plan-mode-btn" data-mode="tomorrow">🌙 Ngày mai</button>
-            </div>
-          </div>
-
-          <!-- Custom Task Quick Add -->
-          <form id="custom-plan-form" class="thought-form">
-            <input type="text" id="custom-plan-input" class="input" placeholder="Thêm việc tự đặt..." required />
-            <button type="submit" class="btn btn-primary btn-sm">+</button>
-          </form>
-
-          <div class="muted small" id="custom-plan-date-label" style="margin-bottom: 8px;"></div>
-          <div id="custom-plan-list" class="habits-list" style="margin-bottom: 14px;"></div>
-
-          <!-- Habits Section (Shown in Today mode) -->
-          <div id="today-habits-section">
-            <div class="section-divider">
-              <span>Thói quen</span>
-              <button id="btn-add-habit" class="btn-link-sm" type="button">+ Thêm</button>
-            </div>
-            <div id="habits-list" class="habits-list"></div>
-
-            <form id="add-habit-form" class="inline-form hidden">
-              <input type="text" id="new-habit-emoji" class="input input-emoji" placeholder="⭐" maxlength="4" value="⭐" />
-              <input type="text" id="new-habit-title" class="input" placeholder="Tên thói quen..." required />
-              <input type="text" id="new-habit-desc" class="input hidden" placeholder="" />
-              <button type="submit" class="btn btn-primary btn-sm">Lưu</button>
-              <button type="button" id="btn-cancel-habit" class="btn btn-ghost btn-sm">Huỷ</button>
-            </form>
-          </div>
-        </div>
-
-        <!-- Compact Collapsible Google Calendar Card -->
-        <div class="card compact-collapse-card">
-          <div class="card-header" style="margin-bottom: 0; cursor: pointer;" id="btn-toggle-today-cal">
-            <div style="display:flex; align-items:center; gap:8px;">
-              <h3>📅 Lịch</h3>
-              <span class="muted small" id="gcal-status-text">Chưa kết nối</span>
-            </div>
-            <span class="muted small" id="today-cal-chevron">▸</span>
           </div>
 
-          <div id="today-cal-body" class="hidden" style="margin-top: 14px;">
-            <div class="btn-group" style="margin-bottom: 10px; flex-wrap: wrap;">
-              <button type="button" id="btn-gcal-connect" class="btn btn-primary btn-sm">🔗 Kết nối</button>
-              <button type="button" id="btn-gcal-refresh" class="btn btn-ghost btn-sm hidden">🔄</button>
-              <button type="button" id="btn-gcal-ask-coach" class="btn btn-accent btn-sm">🤖 Xếp lịch</button>
-              <button type="button" id="btn-gcal-toggle-cfg" class="btn btn-ghost btn-sm">⚙️</button>
-            </div>
+          <!-- Right Column: Unified Today Tasks + Compact Calendar -->
+          <div class="today-col-right">
+            <div class="card">
+              <div class="card-header">
+                <div style="display:flex; align-items:center; gap:8px;">
+                  <h3>Việc hôm nay</h3>
+                  <span id="today-percent" class="level-badge">0%</span>
+                </div>
+                <div class="plan-mode-switch">
+                  <button type="button" class="plan-mode-btn active" data-mode="today">Hôm nay</button>
+                  <button type="button" class="plan-mode-btn" data-mode="tomorrow">🌙 Ngày mai</button>
+                </div>
+              </div>
 
-            <div id="gcal-config-box" class="gcal-config-box hidden" style="margin-bottom: 12px;">
-              <div class="form-row">
-                <input type="text" id="input-gcal-client-id" class="input" placeholder="Google OAuth Client ID..." autocomplete="off" />
-                <button type="button" id="btn-gcal-save-id" class="btn btn-primary btn-sm">Lưu</button>
-                <button type="button" id="btn-gcal-signout" class="btn btn-ghost btn-sm hidden">Đăng xuất</button>
+              <form id="custom-plan-form" class="thought-form">
+                <input type="text" id="custom-plan-input" class="input" placeholder="Thêm việc tự đặt..." required />
+                <button type="submit" class="btn btn-primary btn-sm">+</button>
+              </form>
+
+              <div class="muted small" id="custom-plan-date-label" style="margin-bottom: 8px;"></div>
+              <div id="custom-plan-list" class="habits-list" style="margin-bottom: 14px;"></div>
+
+              <div id="today-habits-section">
+                <div class="section-divider">
+                  <span>Thói quen</span>
+                  <button id="btn-add-habit" class="btn-link-sm" type="button">+ Thêm</button>
+                </div>
+                <div id="habits-list" class="habits-list"></div>
+
+                <form id="add-habit-form" class="inline-form hidden">
+                  <input type="text" id="new-habit-emoji" class="input input-emoji" placeholder="⭐" maxlength="4" value="⭐" />
+                  <input type="text" id="new-habit-title" class="input" placeholder="Tên thói quen..." required />
+                  <input type="text" id="new-habit-desc" class="input hidden" placeholder="" />
+                  <button type="submit" class="btn btn-primary btn-sm">Lưu</button>
+                  <button type="button" id="btn-cancel-habit" class="btn btn-ghost btn-sm">Huỷ</button>
+                </form>
               </div>
             </div>
 
-            <div id="gcal-events-list" class="gcal-events-list" style="margin-bottom: 12px;"></div>
-
-            <form id="gcal-create-form" class="stack-form" style="margin-bottom: 0;">
-              <div class="form-row">
-                <input type="text" id="gcal-title" class="input" placeholder="Thêm sự kiện lên Lịch..." required />
-                <input type="date" id="gcal-date" class="input" style="max-width: 150px;" required />
+            <!-- Compact Collapsible Google Calendar Card -->
+            <div class="card compact-collapse-card">
+              <div class="card-header" style="margin-bottom: 0; cursor: pointer;" id="btn-toggle-today-cal">
+                <div style="display:flex; align-items:center; gap:8px;">
+                  <h3>📅 Lịch</h3>
+                  <span class="muted small" id="gcal-status-text">Chưa kết nối</span>
+                </div>
+                <span class="muted small" id="today-cal-chevron">▸</span>
               </div>
-              <div class="form-row">
-                <input type="time" id="gcal-start" class="input" value="17:00" required />
-                <input type="time" id="gcal-end" class="input" value="18:30" required />
-                <input type="text" id="gcal-desc" class="input" placeholder="Ghi chú" />
-                <button type="submit" id="btn-gcal-submit" class="btn btn-primary btn-sm">+</button>
+
+              <div id="today-cal-body" class="hidden" style="margin-top: 14px;">
+                <div class="btn-group" style="margin-bottom: 10px; flex-wrap: wrap;">
+                  <button type="button" id="btn-gcal-connect" class="btn btn-primary btn-sm">🔗 Kết nối</button>
+                  <button type="button" id="btn-gcal-refresh" class="btn btn-ghost btn-sm hidden">🔄</button>
+                  <button type="button" id="btn-gcal-ask-coach" class="btn btn-accent btn-sm">🤖 Xếp lịch</button>
+                  <button type="button" id="btn-gcal-toggle-cfg" class="btn btn-ghost btn-sm">⚙️</button>
+                </div>
+
+                <div id="gcal-config-box" class="gcal-config-box hidden" style="margin-bottom: 12px;">
+                  <div class="form-row">
+                    <input type="text" id="input-gcal-client-id" class="input" placeholder="Google OAuth Client ID..." autocomplete="off" />
+                    <button type="button" id="btn-gcal-save-id" class="btn btn-primary btn-sm">Lưu</button>
+                    <button type="button" id="btn-gcal-signout" class="btn btn-ghost btn-sm hidden">Đăng xuất</button>
+                  </div>
+                </div>
+
+                <div id="gcal-events-list" class="gcal-events-list" style="margin-bottom: 12px;"></div>
+
+                <form id="gcal-create-form" class="stack-form" style="margin-bottom: 0;">
+                  <div class="form-row">
+                    <input type="text" id="gcal-title" class="input" placeholder="Thêm sự kiện lên Lịch..." required />
+                    <input type="date" id="gcal-date" class="input" style="max-width: 150px;" required />
+                  </div>
+                  <div class="form-row">
+                    <input type="time" id="gcal-start" class="input" value="17:00" required />
+                    <input type="time" id="gcal-end" class="input" value="18:30" required />
+                    <input type="text" id="gcal-desc" class="input" placeholder="Ghi chú" />
+                    <button type="submit" id="btn-gcal-submit" class="btn btn-primary btn-sm">+</button>
+                  </div>
+                </form>
               </div>
-            </form>
-          </div>
-        </div>
-
-        <!-- Evening Check-in (Auto-shown after 20:00) -->
-        <div id="evening-checkin-card" class="card hidden">
-          <div class="card-header">
-            <h3>🌙 Ghi chú cuối ngày</h3>
-            <button id="btn-copy-coach" class="btn btn-accent btn-sm">📋 Copy</button>
-          </div>
-
-          <div class="mood-selector">
-            <span class="mood-label">Năng lượng</span>
-            <div class="mood-buttons" id="mood-buttons">
-              <button type="button" class="mood-btn" data-mood="1" title="Mệt">😫</button>
-              <button type="button" class="mood-btn" data-mood="2" title="Hơi chùng">😕</button>
-              <button type="button" class="mood-btn" data-mood="3" title="Ổn">🙂</button>
-              <button type="button" class="mood-btn" data-mood="4" title="Tốt">💪</button>
-              <button type="button" class="mood-btn" data-mood="5" title="Rất tốt">🔥</button>
             </div>
           </div>
-
-          <textarea id="daily-note" class="textarea" rows="2" placeholder="Ghi nhanh vài dòng..."></textarea>
         </div>
       </section>
 
