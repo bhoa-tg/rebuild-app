@@ -84,6 +84,9 @@
       <button class="nav-tab" data-tab="progress" role="tab" aria-selected="false">
         <span>📈</span> Tiến độ
       </button>
+      <button class="nav-tab" data-tab="game" role="tab" aria-selected="false">
+        <span>🎮</span> Game
+      </button>
       <button class="nav-tab" data-tab="coach" role="tab" aria-selected="false">
         <span>🤖</span> Coach AI
       </button>
@@ -163,6 +166,34 @@
               </div>
             </div>
           </div>
+        </div>
+
+        <!-- Daily Quests & Tomorrow Planner Card -->
+        <div class="card">
+          <div class="card-header">
+            <h3>Nhiệm vụ tự đặt 📌</h3>
+            <div class="plan-mode-switch">
+              <button type="button" class="plan-mode-btn active" data-mode="today">Hôm nay</button>
+              <button type="button" class="plan-mode-btn" data-mode="tomorrow">🌙 Ngày mai</button>
+            </div>
+          </div>
+
+          <form id="custom-plan-form" class="thought-form">
+            <input type="text" id="custom-plan-input" class="input" placeholder="Ghi nhiệm vụ..." required />
+            <button type="submit" class="btn btn-primary btn-sm">+</button>
+          </form>
+
+          <div class="muted small" id="custom-plan-date-label" style="margin-bottom: 8px;"></div>
+          <div id="custom-plan-list" class="habits-list"></div>
+        </div>
+
+        <!-- Auto Daily Quests (3 Quests) -->
+        <div class="card">
+          <div class="card-header">
+            <h3>Nhiệm vụ hệ thống 🎯</h3>
+            <span class="muted small">Xong 3/3: +50 XP</span>
+          </div>
+          <div id="today-quests-list" class="quests-list"></div>
         </div>
 
         <!-- Core Habits Checklist -->
@@ -663,6 +694,63 @@
                 <input type="file" id="input-import-data" accept="application/json" hidden />
               </label>
             </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: GAME HUB -->
+      <section id="tab-game" class="tab-panel">
+        <div class="sub-tabs" id="game-subtabs">
+          <button type="button" class="sub-tab active" data-gamesub="char">🧙 Nhân vật</button>
+          <button type="button" class="sub-tab" data-gamesub="quests">⚔️ Nhiệm vụ</button>
+          <button type="button" class="sub-tab" data-gamesub="shop">🛒 Cửa hàng</button>
+          <button type="button" class="sub-tab" data-gamesub="badges">🏆 Huy hiệu</button>
+        </div>
+
+        <div id="gamesub-char" class="sub-panel active">
+          <div class="card">
+            <div class="card-header">
+              <h3>5 chỉ số nhân vật</h3>
+            </div>
+            <div id="game-hub-stats-list"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3>Cài đặt hiệu ứng</h3>
+            </div>
+            <div class="stack-form" style="margin-bottom: 0;">
+              <label class="checkbox-row">
+                <input type="checkbox" id="game-opt-fx" checked />
+                <span>Hiệu ứng +XP & confetti</span>
+              </label>
+              <label class="checkbox-row">
+                <input type="checkbox" id="game-opt-sound" />
+                <span>Âm thanh "ting" khi nhận thưởng</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div id="gamesub-quests" class="sub-panel">
+          <div class="card">
+            <div class="card-header">
+              <h3>Nhiệm vụ ngày 🎯</h3>
+              <span class="muted small">Xong 3/3: +50 XP • +5 🪙</span>
+            </div>
+            <div id="game-quests-list" class="quests-list"></div>
+          </div>
+        </div>
+
+        <div id="gamesub-shop" class="sub-panel">
+          <div class="card">
+            <div class="empty-state">🛒 Cửa hàng xu sẽ mở ở Giai đoạn 3!</div>
+          </div>
+        </div>
+
+        <div id="gamesub-badges" class="sub-panel">
+          <div class="card">
+            <div class="empty-state">🏆 Tủ huy hiệu sẽ mở ở Giai đoạn 3!</div>
           </div>
         </div>
       </section>

@@ -40,9 +40,18 @@
       fomo_bought:       { xp: 0,   coins: 0,  stat: null,  statPts: 0, cap: 99, label: 'Mua sau cách ly' },
       journal_done:      { xp: 15,  coins: 2,  stat: 'spi', statPts: 2, cap: 1,  label: 'Nhật ký AI' },
       daily_note_done:   { xp: 10,  coins: 1,  stat: 'spi', statPts: 1, cap: 1,  label: 'Ghi chú ngày' },
+      custom_task_done:  { xp: 15,  coins: 2,  stat: 'wil', statPts: 1, cap: 5,  label: 'Việc tự đặt' },
       daily_all_quests:  { xp: 50,  coins: 5,  stat: 'wil', statPts: 3, cap: 1,  label: 'Hoàn thành 3 nhiệm vụ' }
-    }
+    },
+    questRerollCost: 5
   };
+
+  // Trả về YYYY-MM-DD lệch theo số ngày (offset = 0 là hôm nay, 1 là ngày mai)
+  function dateKeyOffset(offsetDays = 0) {
+    const d = new Date();
+    d.setDate(d.getDate() + offsetDays);
+    return todayKey(d);
+  }
 
   // Trả về YYYY-MM-DD theo giờ địa phương (UTC+7), đổi ngày lúc 00:00
   function todayKey(date = new Date()) {
@@ -115,7 +124,8 @@
       quests: {
         daily: { date: '', list: [], rerolledDate: '' },
         weekly: { weekKey: '', boss: null },
-        story: []
+        story: [],
+        customByDate: {} // { 'YYYY-MM-DD': [{ id, title, done }] }
       },
       badges: {},
       shop: { customRewards: [], inventory: [], history: [] },
@@ -152,7 +162,8 @@
       quests: {
         daily: { ...def.quests.daily, ...(g.quests?.daily || {}), list: Array.isArray(g.quests?.daily?.list) ? g.quests.daily.list : [] },
         weekly: { ...def.quests.weekly, ...(g.quests?.weekly || {}) },
-        story: Array.isArray(g.quests?.story) ? g.quests.story : []
+        story: Array.isArray(g.quests?.story) ? g.quests.story : [],
+        customByDate: g.quests?.customByDate && typeof g.quests.customByDate === 'object' ? g.quests.customByDate : {}
       },
       badges: g.badges && typeof g.badges === 'object' ? g.badges : {},
       shop: {
@@ -354,6 +365,11 @@
         return `workout_log:${p.workoutId || Date.now()}`;
       case 'pr_broken':
         return `pr_broken:${p.metric || 'pr'}:${p.value || ''}:${today}`;
+      case 'custom_task_done':
+      case 'custom_task_untick':
+        return `custom_task:${p.taskId || 't'}:${p.date || today}`;
+      case 'daily_all_quests':
+        return `daily_all_quests:${today}`;
       default:
         return `${event}:${today}:${Date.now()}`;
     }
@@ -408,6 +424,17 @@
       if (g.eventLog[perfKey]) {
         revokeEvent(perfKey, 'habit_perfect', today);
       }
+      if (revoked) {
+        persist();
+        renderAll();
+      }
+      return { revoked };
+    }
+
+    // Xử lý bỏ tick việc tự đặt: thu hồi XP tương ứng
+    if (event === 'custom_task_untick') {
+      const key = buildEventKey('custom_task_done', payload, today);
+      const revoked = revokeEvent(key, 'custom_task_done', today);
       if (revoked) {
         persist();
         renderAll();
@@ -497,6 +524,11 @@
       emit('habit_perfect', { date: payload.date || today });
     }
 
+    // Tự động cập nhật tiến độ nhiệm vụ ngày
+    if (event !== 'daily_all_quests') {
+      checkQuests(event, payload);
+    }
+
     // Hiệu ứng & âm thanh
     if (xpGain > 0 || coinGain > 0) {
       const statCode = rule.stat ? GAME_RULES.statsMeta[rule.stat]?.code : '';
@@ -568,6 +600,330 @@
     const weakest = statList.reduce((min, cur) => (cur.points < min.points ? cur : min), statList[0]);
     const statsText = statList.map(st => `${st.name} Lv.${st.level} (${st.points}đ)`).join(', ');
     return `Nhân vật: LV.${s.level} (${s.title}) | XP: ${s.xpIntoLevel}/${s.xpNeeded} | Xu: ${s.coins} | HP: ${s.hp}/${s.maxHp} | Khiên: ${s.shields} | 5 chỉ số: ${statsText} | Chỉ số yếu nhất: ${weakest.name}`;
+  }
+
+  /* ============================================================
+     GIAI ĐOẠN 2: NHIỆM VỤ NGÀY & KẾ HOẠCH TỰ ĐẶT (HÔM NAY / NGÀY MAI)
+     ============================================================ */
+  function getQuestPool() {
+    const appState = getAppState();
+    const hasDebts = (appState?.debts || []).some(d => Number(d.total || 0) - Number(d.paid || 0) > 0);
+    const habitTarget = Math.min(3, Math.max(2, (appState?.habits?.length || 3)));
+
+    const pool = [
+      { id: 'q_habits',   title: `Hoàn thành ${habitTarget} thói quen`, event: 'habit_tick', target: habitTarget, xp: 25, coins: 3, stat: 'wil' },
+      { id: 'q_pomo2',    title: 'Hoàn thành 2 phiên Pomodoro',         event: 'pomodoro_done', target: 2, xp: 30, coins: 3, stat: 'int' },
+      { id: 'q_workout',  title: 'Ghi 1 buổi tập luyện',                event: 'workout_log', target: 1, xp: 30, coins: 3, stat: 'str' },
+      { id: 'q_journal',  title: 'Viết 1 trang Nhật ký',                event: 'journal_done', target: 1, xp: 20, coins: 2, stat: 'spi' },
+      { id: 'q_note',     title: 'Ghi chú cuối ngày',                   event: 'daily_note_done', target: 1, xp: 15, coins: 2, stat: 'spi' },
+      { id: 'q_fomo',     title: 'Kháng 1 lần FOMO',                    event: 'fomo_resisted', target: 1, xp: 25, coins: 3, stat: 'wis' }
+    ];
+    if (hasDebts) {
+      pool.push({ id: 'q_debt', title: 'Trả bớt 1 khoản nợ', event: 'debt_paid_partial', altEvent: 'debt_paid_full', target: 1, xp: 35, coins: 4, stat: 'wis' });
+    }
+    return pool;
+  }
+
+  function ensureDailyQuests() {
+    const g = getGameState();
+    if (!g) return [];
+    const today = todayKey();
+    if (g.quests.daily.date === today && g.quests.daily.list.length === 3) {
+      return g.quests.daily.list;
+    }
+
+    const pool = getQuestPool();
+    // Ưu tiên chọn dựa trên dữ liệu hôm qua (VD hôm qua ít Pomodoro thì ưu tiên Pomodoro)
+    const appState = getAppState();
+    const yesterday = dateKeyOffset(-1);
+    const yLog = appState?.logs?.[yesterday];
+    const picked = [];
+
+    const pushIfFound = (id) => {
+      const idx = pool.findIndex(q => q.id === id);
+      if (idx >= 0 && picked.length < 3) {
+        picked.push(pool.splice(idx, 1)[0]);
+      }
+    };
+
+    pushIfFound('q_habits');
+    if (!yLog || (yLog.focusSessions || 0) < 2) pushIfFound('q_pomo2');
+
+    // Chọn ngẫu nhiên cho đủ 3 nhiệm vụ
+    while (picked.length < 3 && pool.length) {
+      const r = Math.floor(Math.random() * pool.length);
+      picked.push(pool.splice(r, 1)[0]);
+    }
+
+    g.quests.daily = {
+      date: today,
+      rerolledDate: g.quests.daily.rerolledDate || '',
+      list: picked.map(q => ({
+        ...q,
+        progress: 0,
+        done: false,
+        claimed: false
+      }))
+    };
+    persist();
+    return g.quests.daily.list;
+  }
+
+  function checkQuests(event) {
+    const g = getGameState();
+    if (!g) return;
+    const list = ensureDailyQuests();
+    let changed = false;
+
+    list.forEach(q => {
+      if (q.done) return;
+      if (q.event === event || (q.altEvent && q.altEvent === event)) {
+        q.progress = Math.min(q.target, (q.progress || 0) + 1);
+        changed = true;
+        if (q.progress >= q.target) {
+          q.done = true;
+          if (typeof global.showToast === 'function') {
+            global.showToast(`✅ Hoàn thành nhiệm vụ: ${q.title} — Bấm Nhận thưởng!`);
+          }
+        }
+      }
+    });
+
+    if (changed) {
+      persist();
+    }
+  }
+
+  function claimQuestReward(questId) {
+    const g = getGameState();
+    if (!g) return;
+    const list = ensureDailyQuests();
+    const q = list.find(item => item.id === questId);
+    if (!q || !q.done || q.claimed) return;
+
+    q.claimed = true;
+    const oldLv = getLevelInfo(g.xp).level;
+    g.xp += q.xp;
+    g.coins += q.coins;
+    if (q.stat && g.stats[q.stat] !== undefined) g.stats[q.stat] += 1;
+    if (g.season?.stats) g.season.stats.xp = (g.season.stats.xp || 0) + q.xp;
+
+    const newInfo = getLevelInfo(g.xp);
+    g.level = newInfo.level;
+    showFloatingXP(q.xp, q.coins, q.stat ? GAME_RULES.statsMeta[q.stat]?.code : '', false);
+    playTing(700, 0.12);
+
+    if (newInfo.level > oldLv) {
+      for (let lv = oldLv + 1; lv <= newInfo.level; lv++) enqueueLevelUp(lv);
+    }
+
+    // Hoàn thành & nhận đủ cả 3 nhiệm vụ ngày -> thưởng bonus +50 XP, +5 xu
+    if (list.every(item => item.claimed)) {
+      emit('daily_all_quests', {});
+      if (typeof global.showToast === 'function') {
+        global.showToast('🏆 Xong cả 3 nhiệm vụ ngày! Thưởng thêm +50 XP • +5 🪙');
+      }
+    }
+
+    persist();
+    renderAll();
+  }
+
+  async function rerollDailyQuest(questId) {
+    const g = getGameState();
+    if (!g) return;
+    const today = todayKey();
+    if (g.quests.daily.rerolledDate === today) {
+      if (typeof global.showToast === 'function') global.showToast('Hôm nay bạn đã đổi nhiệm vụ 1 lần rồi.');
+      return;
+    }
+    const cost = GAME_RULES.questRerollCost;
+    const ok = typeof global.uiConfirm === 'function'
+      ? await global.uiConfirm({
+          icon: '🔄',
+          title: 'Đổi nhiệm vụ ngày',
+          message: `Tốn ${cost} 🪙 để đổi nhiệm vụ này (tối đa 1 lần/ngày)?`,
+          okText: `Đổi (${cost} 🪙)`
+        })
+      : true;
+    if (!ok) return;
+    if (!spendCoins(cost, 'Đổi nhiệm vụ ngày')) return;
+
+    const list = g.quests.daily.list;
+    const currentIds = new Set(list.map(q => q.id));
+    const candidates = getQuestPool().filter(q => !currentIds.has(q.id));
+    if (!candidates.length) {
+      if (typeof global.showToast === 'function') global.showToast('Không còn nhiệm vụ khác để đổi.');
+      return;
+    }
+    const idx = list.findIndex(q => q.id === questId);
+    if (idx < 0) return;
+    const next = candidates[Math.floor(Math.random() * candidates.length)];
+    list[idx] = { ...next, progress: 0, done: false, claimed: false };
+    g.quests.daily.rerolledDate = today;
+    persist();
+    renderAll();
+    if (typeof global.showToast === 'function') global.showToast(`🔄 Đã đổi sang: ${next.title}`);
+  }
+
+  // Nhiệm vụ tự đặt theo ngày (ghi tối hôm trước cho ngày mai -> sáng mai tự hiện ở Hôm nay)
+  let activePlanMode = 'today'; // 'today' | 'tomorrow'
+
+  function getCustomTasks(dateKey) {
+    const g = getGameState();
+    if (!g) return [];
+    if (!g.quests.customByDate) g.quests.customByDate = {};
+    if (!Array.isArray(g.quests.customByDate[dateKey])) {
+      g.quests.customByDate[dateKey] = [];
+    }
+    return g.quests.customByDate[dateKey];
+  }
+
+  function addCustomTask(dateKey, title) {
+    const clean = String(title || '').trim();
+    if (!clean) return;
+    const tasks = getCustomTasks(dateKey);
+    tasks.push({ id: 'ct_' + Date.now(), title: clean, done: false });
+    persist();
+    renderAll();
+  }
+
+  function toggleCustomTask(dateKey, taskId) {
+    const tasks = getCustomTasks(dateKey);
+    const t = tasks.find(item => item.id === taskId);
+    if (!t) return;
+    t.done = !t.done;
+    persist();
+    if (dateKey === todayKey()) {
+      emit(t.done ? 'custom_task_done' : 'custom_task_untick', { taskId: t.id, date: dateKey });
+    } else {
+      renderAll();
+    }
+  }
+
+  function deleteCustomTask(dateKey, taskId) {
+    const g = getGameState();
+    if (!g?.quests?.customByDate?.[dateKey]) return;
+    const t = g.quests.customByDate[dateKey].find(item => item.id === taskId);
+    if (t && t.done && dateKey === todayKey()) {
+      emit('custom_task_untick', { taskId: t.id, date: dateKey });
+    }
+    g.quests.customByDate[dateKey] = g.quests.customByDate[dateKey].filter(item => item.id !== taskId);
+    persist();
+    renderAll();
+  }
+
+  function renderQuestsUI() {
+    const g = getGameState();
+    if (!g) return;
+    const today = todayKey();
+    const tomorrow = dateKeyOffset(1);
+    const list = ensureDailyQuests();
+    const canReroll = g.quests.daily.rerolledDate !== today;
+
+    // Render 3 nhiệm vụ hệ thống vào cả 2 nơi (Tab Hôm nay & Tab Game)
+    ['today-quests-list', 'game-quests-list'].forEach(containerId => {
+      const wrap = document.getElementById(containerId);
+      if (!wrap) return;
+      wrap.innerHTML = '';
+      list.forEach(q => {
+        const pct = Math.min(100, Math.round(((q.progress || 0) / q.target) * 100));
+        const row = document.createElement('div');
+        row.className = `quest-item ${q.claimed ? 'claimed' : (q.done ? 'ready' : '')}`;
+        row.innerHTML = `
+          <div class="quest-top">
+            <div>
+              <strong class="quest-title">${q.claimed ? '✅ ' : ''}${q.title}</strong>
+              <span class="quest-reward">+${q.xp} XP • +${q.coins} 🪙</span>
+            </div>
+            <div class="btn-group">
+              ${q.done && !q.claimed ? '<button type="button" class="btn btn-primary btn-sm btn-claim-q">Nhận</button>' : ''}
+              ${!q.done && canReroll ? `<button type="button" class="btn btn-ghost btn-sm btn-reroll-q" title="Đổi nhiệm vụ (${GAME_RULES.questRerollCost} xu)">🔄</button>` : ''}
+            </div>
+          </div>
+          <div class="quest-bar-row">
+            <div class="xp-bar-wrap" style="max-width:100%; flex:1;"><div class="xp-bar-fill" style="width:${pct}%"></div></div>
+            <span class="game-xp-label">${q.progress || 0}/${q.target}</span>
+          </div>
+        `;
+        const claimBtn = row.querySelector('.btn-claim-q');
+        if (claimBtn) claimBtn.addEventListener('click', () => claimQuestReward(q.id));
+        const rerollBtn = row.querySelector('.btn-reroll-q');
+        if (rerollBtn) rerollBtn.addEventListener('click', () => rerollDailyQuest(q.id));
+        wrap.appendChild(row);
+      });
+    });
+
+    // Render Nhiệm vụ tự đặt (Hôm nay / Lên lịch cho ngày mai)
+    const targetDate = activePlanMode === 'tomorrow' ? tomorrow : today;
+    const tasks = getCustomTasks(targetDate);
+    document.querySelectorAll('.plan-mode-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.mode === activePlanMode);
+    });
+    const planHint = document.getElementById('custom-plan-date-label');
+    if (planHint) {
+      planHint.textContent = activePlanMode === 'tomorrow' ? `Ngày mai (${tomorrow})` : `Hôm nay (${today})`;
+    }
+
+    const customWrap = document.getElementById('custom-plan-list');
+    if (customWrap) {
+      customWrap.innerHTML = '';
+      if (!tasks.length) {
+        customWrap.innerHTML = `<div class="empty-state" style="padding:14px 8px;">${
+          activePlanMode === 'tomorrow'
+            ? 'Ghi trước việc cần làm cho ngày mai — sáng mai tự hiện ở Hôm nay!'
+            : 'Chưa có việc tự đặt nào cho hôm nay.'
+        }</div>`;
+      } else {
+        tasks.forEach(t => {
+          const item = document.createElement('div');
+          item.className = `habit-item ${t.done ? 'done' : ''}`;
+          item.innerHTML = `
+            <div class="habit-left">
+              <div class="habit-check">${t.done ? '✓' : ''}</div>
+              <div class="habit-info"><strong>${t.title.replace(/</g, '&lt;')}</strong></div>
+            </div>
+            <div class="habit-right">
+              ${activePlanMode === 'today' ? '<span class="habit-streak-tag">+15 XP</span>' : ''}
+              <button type="button" class="btn-delete-habit" title="Xoá">×</button>
+            </div>
+          `;
+          item.addEventListener('click', (e) => {
+            if (e.target.closest('.btn-delete-habit')) {
+              e.stopPropagation();
+              deleteCustomTask(targetDate, t.id);
+              return;
+            }
+            toggleCustomTask(targetDate, t.id);
+          });
+          customWrap.appendChild(item);
+        });
+      }
+    }
+  }
+
+  function renderGameHubCharacter() {
+    const s = getSummary();
+    const g = getGameState();
+    if (!s || !g) return;
+    const statsEl = document.getElementById('game-hub-stats-list');
+    if (statsEl) {
+      statsEl.innerHTML = Object.values(s.stats).map(st => `
+        <div class="game-stat-detail-row">
+          <div class="game-stat-detail-top">
+            <span><strong>${st.icon} ${st.name}</strong> <span class="muted small">(${st.code})</span></span>
+            <span class="level-badge">Lv.${st.level} • ${st.points}/${st.nextPts}đ</span>
+          </div>
+          <div class="xp-bar-wrap" style="max-width:100%; margin:6px 0 0;">
+            <div class="xp-bar-fill" style="width:${st.percent}%"></div>
+          </div>
+        </div>
+      `).join('');
+    }
+    const fxToggle = document.getElementById('game-opt-fx');
+    const sndToggle = document.getElementById('game-opt-sound');
+    if (fxToggle) fxToggle.checked = g.settings.fx !== false;
+    if (sndToggle) sndToggle.checked = !!g.settings.sound;
   }
 
   // Vẽ biểu đồ Radar 5 cạnh bằng SVG thuần
@@ -700,12 +1056,71 @@
     }
 
     renderRadarSVG();
+    renderQuestsUI();
+    renderGameHubCharacter();
   }
 
   // Khởi tạo sự kiện UI cho Game Engine
   function init() {
     const appState = getAppState();
     if (appState) migrate(appState);
+
+    // Chuyển chế độ Nhiệm vụ tự đặt (Hôm nay / Ngày mai)
+    document.querySelectorAll('.plan-mode-btn').forEach(btn => {
+      if (btn.dataset.bound) return;
+      btn.dataset.bound = '1';
+      btn.addEventListener('click', () => {
+        activePlanMode = btn.dataset.mode;
+        renderQuestsUI();
+      });
+    });
+
+    const planForm = document.getElementById('custom-plan-form');
+    if (planForm && !planForm.dataset.bound) {
+      planForm.dataset.bound = '1';
+      planForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const input = document.getElementById('custom-plan-input');
+        const targetDate = activePlanMode === 'tomorrow' ? dateKeyOffset(1) : todayKey();
+        addCustomTask(targetDate, input.value);
+        input.value = '';
+      });
+    }
+
+    // Sub-tabs bên trong mục 🎮 Game
+    document.querySelectorAll('#game-subtabs .sub-tab').forEach(btn => {
+      if (btn.dataset.bound) return;
+      btn.dataset.bound = '1';
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#game-subtabs .sub-tab').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('#tab-game .sub-panel').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        const target = document.getElementById(`gamesub-${btn.dataset.gamesub}`);
+        if (target) target.classList.add('active');
+      });
+    });
+
+    // Công tắc hiệu ứng & âm thanh game
+    const fxToggle = document.getElementById('game-opt-fx');
+    if (fxToggle && !fxToggle.dataset.bound) {
+      fxToggle.dataset.bound = '1';
+      fxToggle.addEventListener('change', (e) => {
+        const g = getGameState();
+        if (!g) return;
+        g.settings.fx = e.target.checked;
+        persist();
+      });
+    }
+    const sndToggle = document.getElementById('game-opt-sound');
+    if (sndToggle && !sndToggle.dataset.bound) {
+      sndToggle.dataset.bound = '1';
+      sndToggle.addEventListener('change', (e) => {
+        const g = getGameState();
+        if (!g) return;
+        g.settings.sound = e.target.checked;
+        persist();
+      });
+    }
 
     const toggleBtn = document.getElementById('btn-toggle-radar');
     if (toggleBtn && !toggleBtn.dataset.bound) {

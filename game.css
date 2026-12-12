@@ -137,6 +137,83 @@
   fill: var(--muted);
 }
 
+/* Nhiệm vụ ngày & Lên kế hoạch ngày mai */
+.plan-mode-switch {
+  display: inline-flex;
+  gap: 4px;
+  background: var(--bg-subtle);
+  padding: 3px;
+  border-radius: 10px;
+}
+
+.plan-mode-btn {
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 5px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.plan-mode-btn.active {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-sm);
+}
+
+.quests-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.quest-item {
+  padding: 12px 14px;
+  border-radius: 13px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  transition: all 0.18s ease;
+}
+
+.quest-item.ready {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+}
+
+.quest-item.claimed {
+  opacity: 0.72;
+}
+
+.quest-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.quest-title {
+  display: block;
+  font-size: 14px;
+  color: var(--text);
+}
+
+.quest-reward {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.quest-bar-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
 /* Modal chi tiết 5 chỉ số */
 .game-stat-detail-row {
   padding: 10px 12px;
