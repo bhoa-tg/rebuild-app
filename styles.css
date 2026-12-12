@@ -481,6 +481,83 @@ body.has-wallpaper .nav-tabs {
   color: #be123c;
 }
 
+/* Progressive Disclosure — Collapsible Cards & Forms */
+details.fold-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 18px;
+  margin-bottom: 16px;
+  box-shadow: var(--shadow);
+}
+
+details.fold-card > summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+  user-select: none;
+}
+
+details.fold-card > summary::-webkit-details-marker {
+  display: none;
+}
+
+details.fold-card > summary::after {
+  content: '▸';
+  font-size: 13px;
+  color: var(--muted);
+  transition: transform 0.18s ease;
+}
+
+details.fold-card[open] > summary::after {
+  transform: rotate(90deg);
+}
+
+details.fold-card[open] > summary {
+  margin-bottom: 14px;
+}
+
+details.fold-inline {
+  margin-bottom: 14px;
+}
+
+details.fold-inline > summary {
+  list-style: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 13px;
+  border-radius: 10px;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  color: var(--accent-text);
+  font-size: 13px;
+  font-weight: 600;
+  user-select: none;
+  transition: all 0.16s ease;
+}
+
+details.fold-inline > summary::-webkit-details-marker {
+  display: none;
+}
+
+details.fold-inline[open] > summary {
+  margin-bottom: 10px;
+}
+
+body.has-wallpaper details.fold-card {
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
 /* Coach Banner */
 .coach-banner {
   display: flex;

@@ -13,8 +13,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=27" />
-  <link rel="stylesheet" href="game.css?v=27" />
+  <link rel="stylesheet" href="styles.css?v=28" />
+  <link rel="stylesheet" href="game.css?v=28" />
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
@@ -272,38 +272,37 @@
             </div>
           </div>
 
-          <!-- Thought Parking Lot -->
-          <div class="card">
-            <div class="card-header">
-              <h3>Bãi đỗ suy nghĩ 🧠</h3>
-              <button id="btn-clear-thoughts" class="btn btn-ghost btn-sm">Dọn</button>
+          <!-- Thought Parking Lot (Collapsible — open when needed) -->
+          <div style="display:flex; flex-direction:column; gap:16px;">
+            <div class="card" style="margin-bottom:0;">
+              <div class="card-header">
+                <h3>Lối tắt học tập 📚</h3>
+                <button type="button" id="btn-toggle-link-form" class="btn btn-primary btn-sm">+ Thêm</button>
+              </div>
+
+              <form id="study-link-form" class="inline-form hidden" style="margin-top: 0; margin-bottom: 14px;">
+                <input type="text" id="link-emoji" class="input input-emoji" value="📚" maxlength="4" title="Biểu tượng" />
+                <input type="text" id="link-title" class="input" placeholder="Tên trang..." required />
+                <input type="text" id="link-url" class="input" placeholder="URL (drive.google.com)" required />
+                <button type="submit" class="btn btn-primary btn-sm">Lưu</button>
+                <button type="button" id="btn-cancel-link" class="btn btn-ghost btn-sm">Huỷ</button>
+              </form>
+
+              <div id="study-links-grid" class="study-links-grid"></div>
             </div>
 
-            <form id="thought-form" class="thought-form">
-              <input type="text" id="thought-input" class="input" placeholder="Ghi nhanh ý chợt nảy ra..." required />
-              <button type="submit" class="btn btn-primary btn-sm">+</button>
-            </form>
-
-            <ul id="thoughts-list" class="thoughts-list"></ul>
+            <details class="fold-card" style="margin-bottom:0;">
+              <summary>🧠 Bãi đỗ suy nghĩ</summary>
+              <div style="display:flex; justify-content:flex-end; margin-bottom:8px;">
+                <button id="btn-clear-thoughts" class="btn btn-ghost btn-sm" type="button">Dọn đã xong</button>
+              </div>
+              <form id="thought-form" class="thought-form">
+                <input type="text" id="thought-input" class="input" placeholder="Ghi nhanh ý chợt nảy ra..." required />
+                <button type="submit" class="btn btn-primary btn-sm">+</button>
+              </form>
+              <ul id="thoughts-list" class="thoughts-list"></ul>
+            </details>
           </div>
-        </div>
-
-        <!-- Study Launchpad (Anti-Distraction Quick Links) -->
-        <div class="card">
-          <div class="card-header">
-            <h3>Lối tắt học tập 📚</h3>
-            <button type="button" id="btn-toggle-link-form" class="btn btn-primary btn-sm">+ Thêm</button>
-          </div>
-
-          <form id="study-link-form" class="inline-form hidden" style="margin-top: 0; margin-bottom: 14px;">
-            <input type="text" id="link-emoji" class="input input-emoji" value="📚" maxlength="4" title="Biểu tượng" />
-            <input type="text" id="link-title" class="input" placeholder="Tên trang..." required />
-            <input type="text" id="link-url" class="input" placeholder="URL (drive.google.com)" required />
-            <button type="submit" class="btn btn-primary btn-sm">Lưu</button>
-            <button type="button" id="btn-cancel-link" class="btn btn-ghost btn-sm">Huỷ</button>
-          </form>
-
-          <div id="study-links-grid" class="study-links-grid"></div>
         </div>
       </section>
 
@@ -350,22 +349,25 @@
               <h3>Sổ Nợ 📋</h3>
             </div>
 
-            <form id="debt-form" class="stack-form">
-              <div class="form-row">
-                <input type="text" id="debt-name" class="input" placeholder="Tên khoản nợ..." required />
-                <input type="number" id="debt-amount" class="input input-price" placeholder="Số tiền" min="1000" step="1000" required />
-              </div>
-              <div class="form-row">
-                <select id="debt-type" class="input">
-                  <option value="Shopee / SPayLater">🛒 Shopee / SPayLater</option>
-                  <option value="Nợ người thân / Bạn bè">🤝 Nợ người thân / Bạn bè</option>
-                  <option value="Trả góp / Thẻ">💳 Trả góp / Thẻ</option>
-                  <option value="Khoản khác">📦 Khoản khác</option>
-                </select>
-                <input type="date" id="debt-due" class="input" style="max-width: 170px;" title="Hạn trả" />
-                <button type="submit" class="btn btn-primary">+ Thêm</button>
-              </div>
-            </form>
+            <details class="fold-inline">
+              <summary>+ Thêm khoản nợ mới</summary>
+              <form id="debt-form" class="stack-form" style="margin-bottom:0;">
+                <div class="form-row">
+                  <input type="text" id="debt-name" class="input" placeholder="Tên khoản nợ..." required />
+                  <input type="number" id="debt-amount" class="input input-price" placeholder="Số tiền" min="1000" step="1000" required />
+                </div>
+                <div class="form-row">
+                  <select id="debt-type" class="input">
+                    <option value="Shopee / SPayLater">🛒 Shopee / SPayLater</option>
+                    <option value="Nợ người thân / Bạn bè">🤝 Nợ người thân / Bạn bè</option>
+                    <option value="Trả góp / Thẻ">💳 Trả góp / Thẻ</option>
+                    <option value="Khoản khác">📦 Khoản khác</option>
+                  </select>
+                  <input type="date" id="debt-due" class="input" style="max-width: 170px;" title="Hạn trả" />
+                  <button type="submit" class="btn btn-primary">Lưu nợ</button>
+                </div>
+              </form>
+            </details>
 
             <div id="debt-list" class="debt-list"></div>
           </div>
@@ -414,16 +416,19 @@
               <span class="muted small">Đang khoá: <strong id="fomo-locked-total">0đ</strong> (<span id="fomo-locked-count">0 món</span>)</span>
             </div>
 
-            <form id="fomo-form" class="stack-form">
-              <div class="form-row">
-                <input type="text" id="fomo-item" class="input" placeholder="Món muốn mua..." required />
-                <input type="number" id="fomo-price" class="input input-price" placeholder="Giá" min="1000" step="1000" required />
-              </div>
-              <div class="form-row">
-                <input type="text" id="fomo-reason" class="input" placeholder="Lý do (tuỳ chọn)..." />
-                <button type="submit" class="btn btn-amber">🔒 Khoá 48h</button>
-              </div>
-            </form>
+            <details class="fold-inline">
+              <summary>+ Khoá món định mua (48h)</summary>
+              <form id="fomo-form" class="stack-form" style="margin-bottom:0;">
+                <div class="form-row">
+                  <input type="text" id="fomo-item" class="input" placeholder="Món muốn mua..." required />
+                  <input type="number" id="fomo-price" class="input input-price" placeholder="Giá" min="1000" step="1000" required />
+                </div>
+                <div class="form-row">
+                  <input type="text" id="fomo-reason" class="input" placeholder="Lý do (tuỳ chọn)..." />
+                  <button type="submit" class="btn btn-amber">🔒 Khoá 48h</button>
+                </div>
+              </form>
+            </details>
 
             <div id="fomo-list" class="fomo-list"></div>
           </div>
@@ -455,77 +460,72 @@
           </div>
         </div>
 
-        <div class="grid-2">
-          <!-- Body & Athletic PRs Form -->
-          <div class="card">
-            <div class="card-header">
-              <h3>Chỉ số & Kỷ lục 📊</h3>
-            </div>
-
-            <form id="health-metrics-form" class="stack-form" style="margin-bottom: 0;">
-              <div class="form-row">
-                <div class="input-group">
-                  <label class="field-label">Chiều cao (cm)</label>
-                  <input type="number" id="hl-height" class="input" placeholder="175" min="0" max="250" step="0.5" />
-                </div>
-                <div class="input-group">
-                  <label class="field-label">Cân nặng (kg)</label>
-                  <input type="number" id="hl-weight" class="input" placeholder="65" min="0" max="250" step="0.1" />
-                </div>
-              </div>
-
-              <div class="form-row">
-                <div class="input-group">
-                  <label class="field-label">Sức bật (cm)</label>
-                  <input type="number" id="hl-jump" class="input" placeholder="300" min="0" max="350" step="1" />
-                </div>
-                <div class="input-group">
-                  <label class="field-label">Chạy xa nhất (km)</label>
-                  <input type="number" id="hl-run-km" class="input" placeholder="5.0" min="0" max="200" step="0.1" />
-                </div>
-              </div>
-
-              <div class="form-row">
-                <div class="input-group">
-                  <label class="field-label">Thời gian chạy (phút)</label>
-                  <input type="number" id="hl-run-mins" class="input" placeholder="28" min="0" max="1000" step="1" />
-                </div>
-                <div class="input-group">
-                  <label class="field-label">Kỷ lục khác</label>
-                  <input type="text" id="hl-other-pr" class="input" placeholder="VD: 50 hít đất / Plank 3p" maxlength="50" />
-                </div>
-              </div>
-
-              <button type="submit" class="btn btn-primary" style="margin-top: 6px;">💾 Lưu chỉ số</button>
-            </form>
+        <!-- Workout Log (Frequent — Always Visible) -->
+        <div class="card">
+          <div class="card-header">
+            <h3>Nhật ký tập luyện 🏐</h3>
           </div>
 
-          <!-- Workout Log -->
-          <div class="card">
-            <div class="card-header">
-              <h3>Nhật ký tập luyện 🏐</h3>
+          <form id="workout-form" class="stack-form">
+            <div class="form-row">
+              <select id="wk-sport" class="input">
+                <option value="🏐 Bóng chuyền">🏐 Bóng chuyền</option>
+                <option value="🏃 Chạy bộ">🏃 Chạy bộ</option>
+                <option value="🏋️ Gym / Tập lực">🏋️ Gym / Tập lực</option>
+                <option value="🤸 Tập bật nhảy">🤸 Tập bật nhảy</option>
+                <option value="🧘 Giãn cơ / Hồi phục">🧘 Giãn cơ</option>
+              </select>
+              <input type="number" id="wk-mins" class="input input-price" placeholder="Phút" min="5" max="300" required />
             </div>
+            <div class="form-row">
+              <input type="text" id="wk-note" class="input" placeholder="Chi tiết (VD: 5km, 3 set...)" />
+              <button type="submit" class="btn btn-primary">+ Ghi</button>
+            </div>
+          </form>
 
-            <form id="workout-form" class="stack-form">
-              <div class="form-row">
-                <select id="wk-sport" class="input">
-                  <option value="🏐 Bóng chuyền">🏐 Bóng chuyền</option>
-                  <option value="🏃 Chạy bộ">🏃 Chạy bộ</option>
-                  <option value="🏋️ Gym / Tập lực">🏋️ Gym / Tập lực</option>
-                  <option value="🤸 Tập bật nhảy">🤸 Tập bật nhảy</option>
-                  <option value="🧘 Giãn cơ / Hồi phục">🧘 Giãn cơ</option>
-                </select>
-                <input type="number" id="wk-mins" class="input input-price" placeholder="Phút" min="5" max="300" required />
-              </div>
-              <div class="form-row">
-                <input type="text" id="wk-note" class="input" placeholder="Chi tiết (VD: 5km, 3 set...)" />
-                <button type="submit" class="btn btn-primary">+ Ghi</button>
-              </div>
-            </form>
-
-            <div id="workout-list" class="expense-list"></div>
-          </div>
+          <div id="workout-list" class="expense-list"></div>
         </div>
+
+        <!-- Body & Athletic PRs Form (Occasional — Collapsed by default) -->
+        <details class="fold-card">
+          <summary>📊 Cập nhật chỉ số cơ thể & kỷ lục</summary>
+          <form id="health-metrics-form" class="stack-form" style="margin-bottom: 0;">
+            <div class="form-row">
+              <div class="input-group">
+                <label class="field-label">Chiều cao (cm)</label>
+                <input type="number" id="hl-height" class="input" placeholder="175" min="0" max="250" step="0.5" />
+              </div>
+              <div class="input-group">
+                <label class="field-label">Cân nặng (kg)</label>
+                <input type="number" id="hl-weight" class="input" placeholder="65" min="0" max="250" step="0.1" />
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="input-group">
+                <label class="field-label">Sức bật (cm)</label>
+                <input type="number" id="hl-jump" class="input" placeholder="300" min="0" max="350" step="1" />
+              </div>
+              <div class="input-group">
+                <label class="field-label">Chạy xa nhất (km)</label>
+                <input type="number" id="hl-run-km" class="input" placeholder="5.0" min="0" max="200" step="0.1" />
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="input-group">
+                <label class="field-label">Thời gian chạy (phút)</label>
+                <input type="number" id="hl-run-mins" class="input" placeholder="28" min="0" max="1000" step="1" />
+              </div>
+              <div class="input-group">
+                <label class="field-label">Kỷ lục khác</label>
+                <input type="text" id="hl-other-pr" class="input" placeholder="VD: 50 hít đất / Plank 3p" maxlength="50" />
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="margin-top: 6px;">💾 Lưu chỉ số</button>
+          </form>
+        </details>
       </section>
 
       <!-- TAB 5: NHÂN VẬT (Gom Game + Nhật ký + Tiến độ) -->
@@ -551,10 +551,8 @@
             <div id="game-hub-stats-list"></div>
           </div>
 
-          <div class="card">
-            <div class="card-header">
-              <h3>Cài đặt hiệu ứng</h3>
-            </div>
+          <details class="fold-card">
+            <summary>⚙️ Cài đặt hiệu ứng game</summary>
             <div class="stack-form" style="margin-bottom: 0;">
               <label class="checkbox-row">
                 <input type="checkbox" id="game-opt-fx" checked />
@@ -565,7 +563,7 @@
                 <span>Âm thanh "ting" khi nhận thưởng</span>
               </label>
             </div>
-          </div>
+          </details>
         </div>
 
         <div id="gamesub-quests" class="sub-panel">
@@ -585,11 +583,14 @@
               <span id="shop-coins-balance" class="game-chip coins">0 🪙</span>
             </div>
 
-            <form id="shop-add-reward-form" class="inline-form" style="margin-top:0; margin-bottom:14px;">
-              <input type="text" id="shop-rw-name" class="input" placeholder="Tên phần thưởng..." required />
-              <input type="number" id="shop-rw-cost" class="input input-price" placeholder="Xu" min="1" step="1" required />
-              <button type="submit" class="btn btn-primary btn-sm">+ Thêm</button>
-            </form>
+            <details class="fold-inline">
+              <summary>+ Thêm phần thưởng mới</summary>
+              <form id="shop-add-reward-form" class="inline-form" style="margin-top:0; margin-bottom:0;">
+                <input type="text" id="shop-rw-name" class="input" placeholder="Tên phần thưởng..." required />
+                <input type="number" id="shop-rw-cost" class="input input-price" placeholder="Xu" min="1" step="1" required />
+                <button type="submit" class="btn btn-primary btn-sm">Lưu</button>
+              </form>
+            </details>
 
             <div id="shop-custom-list" class="shop-list"></div>
           </div>
@@ -898,7 +899,7 @@
   <!-- Toast Notification -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="game.js?v=27"></script>
-  <script src="app.js?v=27"></script>
+  <script src="game.js?v=28"></script>
+  <script src="app.js?v=28"></script>
 </body>
 </html>
