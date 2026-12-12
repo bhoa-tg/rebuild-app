@@ -2958,9 +2958,98 @@ function initEvents() {
   }, 1000);
 }
 
+/* ============================================================
+   DAILY GREETING (First visit = Wish Modal, Later = Soft Toast)
+   + Midnight 00:00 Auto-Reset Watcher
+   ============================================================ */
+const DAILY_WISHES = [
+  'Chúc bạn một ngày đầu óc nhẹ nhàng, tập trung trọn vẹn và bình yên.',
+  'Hôm nay chỉ cần làm tốt từng việc nhỏ trước mắt — mọi thứ lớn đều bắt đầu từ đó.',
+  'Chúc bạn học tập thật vào guồng, chơi hết mình và ngủ thật ngon tối nay.',
+  'Mỗi ngày mới là một trang trắng. Chúc bạn viết thêm một ngày đáng tự hào!',
+  'Giữ nhịp thở chậm, bỏ qua ồn ào và tin vào phiên bản kỷ luật của chính mình nhé.',
+  'Chúc bạn tràn đầy năng lượng tích cực, sáng suốt trong từng quyết định hôm nay.',
+  'Không cần hoàn hảo ngay lập tức — chỉ cần tốt hơn bản thân hôm qua 1% là đủ.',
+  'Chúc bạn có những giờ học sâu chất lượng và những khoảnh khắc thư giãn thật trọn vẹn.',
+  'Hãy chăm sóc bản thân thật tử tế hôm nay: uống đủ nước, vận động và ngủ sớm nhé!',
+  'Chúc bạn một ngày nhiều niềm vui nhỏ, ít xao nhãng và thật nhiều tự tin.',
+  'Kỷ luật không phải áp lực — kỷ luật là cách bạn tự tặng sự tự do cho chính mình.',
+  'Chúc bạn hôm nay nhẹ đầu, vững tâm và hoàn thành gọn gàng những việc đã hẹn!'
+];
+
+let activeSystemDate = getDateKey();
+
+function showDailyGreeting() {
+  const today = getDateKey();
+  const p = state.profile || DEFAULT_PROFILE;
+  const name = p.name && p.name !== DEFAULT_PROFILE.name ? p.name : 'bạn';
+  const hour = new Date().getHours();
+
+  let greeting = 'Chào ngày mới';
+  let emoji = '☀️';
+  if (hour >= 5 && hour < 11) { greeting = 'Chào buổi sáng'; emoji = '☀️'; }
+  else if (hour >= 11 && hour < 14) { greeting = 'Chào buổi trưa'; emoji = '🌤️'; }
+  else if (hour >= 14 && hour < 18) { greeting = 'Chào buổi chiều'; emoji = '⛅'; }
+  else { greeting = 'Chào buổi tối'; emoji = '🌙'; }
+
+  const greetedDate = localStorage.getItem('rebuild_greeted_date_v1');
+  if (greetedDate !== today) {
+    // Lần vào đầu tiên trong ngày -> hiện hộp thoại lời chúc
+    localStorage.setItem('rebuild_greeted_date_v1', today);
+    const daySeed = Number(today.replace(/-/g, '')) % DAILY_WISHES.length;
+    const wish = DAILY_WISHES[daySeed];
+    const plannedCount = (state.game?.quests?.customByDate?.[today] || []).length;
+
+    const modal = document.getElementById('daily-wish-modal');
+    const emojiEl = document.getElementById('wish-emoji');
+    const titleEl = document.getElementById('wish-title');
+    const msgEl = document.getElementById('wish-message');
+    const hintEl = document.getElementById('wish-plan-hint');
+    const closeBtn = document.getElementById('btn-close-wish');
+
+    if (modal && titleEl && msgEl) {
+      if (emojiEl) emojiEl.textContent = emoji;
+      titleEl.textContent = `${greeting}, ${name}!`;
+      msgEl.textContent = wish;
+      if (hintEl) {
+        if (plannedCount > 0) {
+          hintEl.textContent = `📌 Hôm nay có ${plannedCount} việc bạn đã hẹn sẵn`;
+          hintEl.classList.remove('hidden');
+        } else {
+          hintEl.classList.add('hidden');
+        }
+      }
+      modal.classList.remove('hidden');
+      const close = () => modal.classList.add('hidden');
+      if (closeBtn && !closeBtn.dataset.bound) {
+        closeBtn.dataset.bound = '1';
+        closeBtn.addEventListener('click', close);
+        modal.addEventListener('click', (e) => { if (e.target === modal) close(); });
+      }
+    }
+  } else {
+    // Những lần vào sau trong ngày -> chỉ hiện lời chào nhẹ qua Toast
+    setTimeout(() => {
+      showToast(`${emoji} ${greeting}, ${name}!`);
+    }, 350);
+  }
+}
+
+// Theo dõi qua 00:00 để tự động reset ngày mới ngay cả khi đang mở tab
+setInterval(() => {
+  const nowKey = getDateKey();
+  if (nowKey !== activeSystemDate) {
+    activeSystemDate = nowKey;
+    if (window.Game) window.Game.migrate(state);
+    renderAll();
+    showDailyGreeting();
+  }
+}, 30000);
+
 initEvents();
 if (window.Game) window.Game.init();
 renderAll();
+showDailyGreeting();
 syncSmart(true);
 if (getGCalToken()) fetchGCalEvents(true);
 
