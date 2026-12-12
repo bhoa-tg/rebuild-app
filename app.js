@@ -2909,7 +2909,7 @@ function initEvents() {
     });
   }
 
-  // Floating Coach AI Modal open / close
+  // Floating Coach AI Corner Widget open / toggle / close
   const coachModal = document.getElementById('coach-drawer-modal');
   const openCoachModal = () => {
     if (coachModal) coachModal.classList.remove('hidden');
@@ -2919,14 +2919,15 @@ function initEvents() {
     if (coachModal) coachModal.classList.add('hidden');
   };
   const coachFab = document.getElementById('btn-coach-fab');
-  if (coachFab) coachFab.addEventListener('click', openCoachModal);
-  const closeCoachBtn = document.getElementById('btn-close-coach');
-  if (closeCoachBtn) closeCoachBtn.addEventListener('click', closeCoachModal);
-  if (coachModal) {
-    coachModal.addEventListener('click', (e) => {
-      if (e.target === coachModal) closeCoachModal();
+  if (coachFab) {
+    coachFab.addEventListener('click', () => {
+      if (!coachModal) return;
+      if (coachModal.classList.contains('hidden')) openCoachModal();
+      else closeCoachModal();
     });
   }
+  const closeCoachBtn = document.getElementById('btn-close-coach');
+  if (closeCoachBtn) closeCoachBtn.addEventListener('click', closeCoachModal);
 
   document.getElementById('btn-gcal-ask-coach').addEventListener('click', () => {
     openCoachModal();
