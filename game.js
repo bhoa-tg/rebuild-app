@@ -130,9 +130,15 @@
       badges: {},
       shop: {
         customRewards: [
-          { id: 'rw_game',  name: '🎮 1 giờ chơi game thoải mái', cost: 15 },
-          { id: 'rw_drink', name: '🧋 1 ly đồ uống yêu thích',    cost: 25 },
-          { id: 'rw_movie', name: '🎬 1 buổi xem phim thư giãn',  cost: 35 }
+          { id: 'rw_music',   name: '🎧 30 phút nghe trọn album yêu thích',       cost: 10 },
+          { id: 'rw_game',    name: '🎮 1 giờ chơi game hết mình',                cost: 15 },
+          { id: 'rw_drink',   name: '☕ 1 ly cà phê / đồ uống thích (ban ngày)',   cost: 20 },
+          { id: 'rw_movie',   name: '🎬 Xem trọn 1 bộ phim / trận bóng chuyền',   cost: 35 },
+          { id: 'rw_meal',    name: '🍜 1 bữa ăn ngon tự thưởng (trong ngân sách)', cost: 50 },
+          { id: 'rw_rest',    name: '🌿 Nửa ngày Chủ Nhật nghỉ hoàn toàn',        cost: 60 },
+          { id: 'rw_groom',   name: '💈 Cắt tóc / chăm sóc ngoại hình xịn hơn',   cost: 100 },
+          { id: 'rw_sport',   name: '🏐 Phụ kiện bóng chuyền / thể thao cần thiết', cost: 120 },
+          { id: 'rw_style',   name: '👕 1 món đồ nâng cấp phong cách cá nhân',    cost: 200 }
         ],
         inventory: [],
         equippedFrame: '',
@@ -188,6 +194,12 @@
       seasonHistory: Array.isArray(g.seasonHistory) ? g.seasonHistory : [],
       settings: { ...def.settings, ...(g.settings || {}) }
     };
+
+    // Nếu đang ở bộ 3 phần thưởng mẫu cũ -> tự nâng cấp lên bộ 9 phần thưởng chuẩn
+    const curRw = appState.game.shop.customRewards;
+    if (curRw.length === 3 && curRw.every(r => ['rw_game', 'rw_drink', 'rw_movie'].includes(r.id))) {
+      appState.game.shop.customRewards = def.shop.customRewards;
+    }
 
     // Tính lại level chuẩn từ tổng XP
     appState.game.level = getLevelInfo(appState.game.xp).level;
