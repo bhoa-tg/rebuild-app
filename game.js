@@ -844,6 +844,26 @@
     const list = ensureDailyQuests();
     const canReroll = g.quests.daily.rerolledDate !== today;
 
+    // Cập nhật dòng tóm tắt 1 dòng trên tab Hôm nay
+    const summaryEl = document.getElementById('today-quest-summary');
+    if (summaryEl) {
+      const doneCnt = list.filter(q => q.done).length;
+      const unclaimedCnt = list.filter(q => q.done && !q.claimed).length;
+      if (unclaimedCnt > 0) {
+        summaryEl.textContent = `${doneCnt}/${list.length} nhiệm vụ • 🎁 Có thưởng chờ nhận`;
+      } else if (doneCnt === list.length) {
+        summaryEl.textContent = `✅ Hoàn thành ${doneCnt}/${list.length} nhiệm vụ hôm nay`;
+      } else {
+        summaryEl.textContent = `${doneCnt}/${list.length} nhiệm vụ hệ thống`;
+      }
+    }
+
+    // Ẩn danh sách thói quen khi đang chuyển sang lập kế hoạch cho Ngày mai
+    const habitsSection = document.getElementById('today-habits-section');
+    if (habitsSection) {
+      habitsSection.classList.toggle('hidden', activePlanMode === 'tomorrow');
+    }
+
     // Render 3 nhiệm vụ hệ thống vào cả 2 nơi (Tab Hôm nay & Tab Game)
     ['today-quests-list', 'game-quests-list'].forEach(containerId => {
       const wrap = document.getElementById(containerId);
@@ -1426,6 +1446,27 @@
         const targetDate = activePlanMode === 'tomorrow' ? dateKeyOffset(1) : todayKey();
         addCustomTask(targetDate, input.value);
         input.value = '';
+      });
+    }
+
+    // Bấm thanh tóm tắt nhiệm vụ ở tab Hôm nay -> mở Nhân vật -> Nhiệm vụ
+    const questStrip = document.getElementById('today-quest-strip');
+    if (questStrip && !questStrip.dataset.bound) {
+      questStrip.dataset.bound = '1';
+      questStrip.addEventListener('click', () => {
+        document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+        const gameTab = document.querySelector('.nav-tab[data-tab="game"]');
+        if (gameTab) gameTab.classList.add('active');
+        const gamePanel = document.getElementById('tab-game');
+        if (gamePanel) gamePanel.classList.add('active');
+
+        document.querySelectorAll('#game-subtabs .sub-tab').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('#tab-game .sub-panel').forEach(p => p.classList.remove('active'));
+        const qSub = document.querySelector('#game-subtabs .sub-tab[data-gamesub="quests"]');
+        if (qSub) qSub.classList.add('active');
+        const qPanel = document.getElementById('gamesub-quests');
+        if (qPanel) qPanel.classList.add('active');
       });
     }
 

@@ -133,6 +133,105 @@ body.has-wallpaper .nav-tabs {
   display: none !important;
 }
 
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+
+.sync-icon-only {
+  padding: 6px 10px;
+}
+
+.slim-hero {
+  padding-bottom: 18px;
+}
+
+.quest-strip-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 16px;
+  margin-bottom: 14px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 13.5px;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.quest-strip-btn:hover {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+}
+
+.section-divider {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 2px 8px;
+  border-top: 1px solid var(--border);
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.btn-link-sm {
+  border: none;
+  background: transparent;
+  color: var(--accent-text);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 6px;
+}
+
+.btn-link-sm:hover {
+  background: var(--accent-soft);
+}
+
+/* Floating Coach AI Button & Modal */
+.coach-fab {
+  position: fixed;
+  right: 20px;
+  bottom: calc(22px + env(safe-area-inset-bottom));
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  color: #ffffff;
+  font-size: 24px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.22);
+  z-index: 160;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.coach-fab:hover {
+  transform: scale(1.07);
+  box-shadow: 0 14px 32px rgba(15, 23, 42, 0.28);
+}
+
+.coach-modal-card {
+  max-width: 560px;
+}
+
 /* Topbar */
 .topbar {
   display: flex;

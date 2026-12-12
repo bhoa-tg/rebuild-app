@@ -303,9 +303,12 @@ function renderProfile() {
   document.getElementById('profile-display-name').textContent = displayName;
   document.getElementById('profile-mantra').textContent = `"${p.mantra || DEFAULT_PROFILE.mantra}"`;
   if (!window.Game) {
-    document.getElementById('header-level-badge').textContent = `LV.${level}`;
-    document.getElementById('profile-level-pill').textContent = `LV.${level} • ${xp} XP`;
-    document.getElementById('xp-bar-fill').style.width = `${progressPct}%`;
+    const hLv = document.getElementById('header-level-badge');
+    if (hLv) hLv.textContent = `LV.${level}`;
+    const pLv = document.getElementById('profile-level-pill');
+    if (pLv) pLv.textContent = `LV.${level} • ${xp} XP`;
+    const xpEl = document.getElementById('xp-bar-fill');
+    if (xpEl) xpEl.style.width = `${progressPct}%`;
   }
 
   // Avatar (Header + Hero)
@@ -600,28 +603,34 @@ function renderHeaderAndBanner() {
   document.getElementById('today-date-label').textContent = dateStr;
 
   const overallStreak = calcOverallStreak();
-  document.getElementById('header-streak').textContent = `${overallStreak} ngày`;
+  const streakEl = document.getElementById('header-streak');
+  if (streakEl) streakEl.textContent = `${overallStreak}`;
 
-  const savedTotal = state.fomo
-    .filter(item => item.status === 'skipped')
-    .reduce((sum, item) => sum + Number(item.price || 0), 0);
-  document.getElementById('header-saved').textContent = formatVND(savedTotal);
+  const savedEl = document.getElementById('header-saved');
+  if (savedEl) {
+    const savedTotal = state.fomo
+      .filter(item => item.status === 'skipped')
+      .reduce((sum, item) => sum + Number(item.price || 0), 0);
+    savedEl.textContent = formatVND(savedTotal);
+  }
 
+  // Banner nhắc giờ ngủ chỉ hiện sau 22:30
   const hour = now.getHours();
   const min = now.getMinutes();
   const banner = document.getElementById('coach-banner');
   const msgEl = document.getElementById('coach-message');
-  banner.classList.remove('warning');
+  const isLateNight = hour > 22 || (hour === 22 && min >= 30);
+  if (banner) {
+    banner.classList.toggle('hidden', !isLateNight);
+    if (isLateNight && msgEl) {
+      msgEl.textContent = '⏰ Qua 22:30 — chuẩn bị cất điện thoại ngủ trước 23:00.';
+    }
+  }
 
-  if (hour >= 22 && (hour > 22 || min >= 30)) {
-    banner.classList.add('warning');
-    msgEl.textContent = '⏰ Qua 22:30 — chuẩn bị cất điện thoại ngủ trước 23:00.';
-  } else if (hour < 8) {
-    msgEl.textContent = '🌅 Chào buổi sáng — bắt đầu nhẹ nhàng & tập trung.';
-  } else if (hour < 17) {
-    msgEl.textContent = '🎯 Giờ học tập — giữ sự tập trung nhé.';
-  } else {
-    msgEl.textContent = '🌙 Buổi tối — vận động, viết nhật ký và ngủ sớm.';
+  // Thẻ Ghi chú cuối ngày tự động hiện từ 20:00
+  const eveningCard = document.getElementById('evening-checkin-card');
+  if (eveningCard) {
+    eveningCard.classList.toggle('hidden', hour < 20);
   }
 }
 
@@ -674,36 +683,41 @@ function renderTodayTab() {
   const total = state.habits.length;
   const pct = total ? Math.round((doneCount / total) * 100) : 0;
 
-  // Ring
-  const circumference = 2 * Math.PI * 52;
+  // Ring & summary (optional in ultra-minimal Today view)
   const ring = document.getElementById('today-ring-fg');
-  ring.style.strokeDashoffset = circumference - (pct / 100) * circumference;
-  document.getElementById('today-percent').textContent = `${pct}%`;
+  if (ring) {
+    const circumference = 2 * Math.PI * 52;
+    ring.style.strokeDashoffset = circumference - (pct / 100) * circumference;
+  }
+  const pctEl = document.getElementById('today-percent');
+  if (pctEl) pctEl.textContent = `${pct}%`;
 
-  // Status text
   const titleEl = document.getElementById('today-status-title');
   const subEl = document.getElementById('today-status-sub');
-  if (pct === 100) {
-    titleEl.textContent = '🔥 Ngày hoàn hảo! Đỉnh cao kỷ luật!';
-    subEl.textContent = 'Bạn đã chiến thắng phiên bản cũ của chính mình hôm nay.';
-  } else if (pct >= 80) {
-    titleEl.textContent = '💪 Tuyệt vời! Đã giữ vững chuỗi kỷ luật!';
-    subEl.textContent = 'Chỉ còn 1 chút nữa là đạt 100% hôm nay.';
-  } else if (pct > 0) {
-    titleEl.textContent = '⚡ Đang vào guồng — tiếp tục nhé!';
-    subEl.textContent = 'Từng hành động nhỏ đang tái lập trình lại não bộ của bạn.';
-  } else {
-    titleEl.textContent = 'Sẵn sàng chinh phục ngày mới!';
-    subEl.textContent = 'Hoàn thành ít nhất 80% các mục cốt lõi để nối dài chuỗi kỷ luật.';
+  if (titleEl && subEl) {
+    if (pct === 100) {
+      titleEl.textContent = '🔥 Ngày hoàn hảo!';
+      subEl.textContent = '';
+    } else if (pct >= 80) {
+      titleEl.textContent = '💪 Đã giữ vững chuỗi kỷ luật!';
+      subEl.textContent = '';
+    } else {
+      titleEl.textContent = 'Ngày mới';
+      subEl.textContent = '';
+    }
   }
 
-  // Mini metrics
-  document.getElementById('today-done-count').textContent = `${doneCount}/${total}`;
-  document.getElementById('today-focus-mins').textContent = `${log.focusMinutes || 0} phút`;
-  const todaySpent = state.expenses
-    .filter(e => e.date === todayKey && (e.type || 'out') === 'out')
-    .reduce((sum, e) => sum + Number(e.amount || 0), 0);
-  document.getElementById('today-spent').textContent = formatVND(todaySpent);
+  const doneCountEl = document.getElementById('today-done-count');
+  if (doneCountEl) doneCountEl.textContent = `${doneCount}/${total}`;
+  const focusMinsEl = document.getElementById('today-focus-mins');
+  if (focusMinsEl) focusMinsEl.textContent = `${log.focusMinutes || 0} phút`;
+  const spentEl = document.getElementById('today-spent');
+  if (spentEl) {
+    const todaySpent = state.expenses
+      .filter(e => e.date === todayKey && (e.type || 'out') === 'out')
+      .reduce((sum, e) => sum + Number(e.amount || 0), 0);
+    spentEl.textContent = formatVND(todaySpent);
+  }
 
   // Habits list
   const listEl = document.getElementById('habits-list');
@@ -2648,7 +2662,8 @@ function initEvents() {
   });
 
   // Profile & Personalization Events
-  document.getElementById('btn-open-profile').addEventListener('click', openProfileModal);
+  const openProfBtn = document.getElementById('btn-open-profile');
+  if (openProfBtn) openProfBtn.addEventListener('click', openProfileModal);
   document.getElementById('header-avatar-btn').addEventListener('click', openProfileModal);
   document.getElementById('btn-close-profile').addEventListener('click', closeProfileModal);
   document.getElementById('profile-modal').addEventListener('click', (e) => {
@@ -2883,11 +2898,38 @@ function initEvents() {
     }
   });
 
+  // Compact Today Calendar toggle
+  const calToggleBtn = document.getElementById('btn-toggle-today-cal');
+  if (calToggleBtn) {
+    calToggleBtn.addEventListener('click', () => {
+      const body = document.getElementById('today-cal-body');
+      const chev = document.getElementById('today-cal-chevron');
+      const hidden = body.classList.toggle('hidden');
+      if (chev) chev.textContent = hidden ? '▸' : '▾';
+    });
+  }
+
+  // Floating Coach AI Modal open / close
+  const coachModal = document.getElementById('coach-drawer-modal');
+  const openCoachModal = () => {
+    if (coachModal) coachModal.classList.remove('hidden');
+    renderCoachTab();
+  };
+  const closeCoachModal = () => {
+    if (coachModal) coachModal.classList.add('hidden');
+  };
+  const coachFab = document.getElementById('btn-coach-fab');
+  if (coachFab) coachFab.addEventListener('click', openCoachModal);
+  const closeCoachBtn = document.getElementById('btn-close-coach');
+  if (closeCoachBtn) closeCoachBtn.addEventListener('click', closeCoachModal);
+  if (coachModal) {
+    coachModal.addEventListener('click', (e) => {
+      if (e.target === coachModal) closeCoachModal();
+    });
+  }
+
   document.getElementById('btn-gcal-ask-coach').addEventListener('click', () => {
-    document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
-    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
-    document.querySelector('.nav-tab[data-tab="coach"]').classList.add('active');
-    document.getElementById('tab-coach').classList.add('active');
+    openCoachModal();
     sendChatMessage('Dựa vào lịch Google Calendar hôm nay và các thói quen mình chưa làm, hãy sắp xếp giúp mình khung giờ tự học, chơi bóng chuyền/tập luyện và đi ngủ trước 23:00 thật hợp lý nhé!');
   });
 
