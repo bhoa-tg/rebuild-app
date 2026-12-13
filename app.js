@@ -141,7 +141,13 @@ function saveState(skipCloud = false) {
   if (!skipCloud) {
     state.updatedAt = Date.now();
   }
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch (err) {
+    if (err && (err.name === 'QuotaExceededError' || err.code === 22)) {
+      showToast('⚠️ Bộ nhớ trình duyệt đầy — hãy dùng ảnh nhẹ hơn hoặc xoá bớt ảnh nền!');
+    }
+  }
   if (!skipCloud && getCloudEndpoint()) {
     clearTimeout(cloudSyncTimer);
     setSyncBadge('syncing', 'Đang lưu...');
@@ -413,12 +419,176 @@ function hashSyncCode(str) {
   return 'u_' + (h1 >>> 0).toString(16).padStart(8, '0') + (h2 >>> 0).toString(16).padStart(8, '0');
 }
 
-function getCloudEndpoint() {
+function getCloudEndpoint(suffix = '') {
   const rawUrl = (localStorage.getItem(CLOUD_URL_STORAGE) || '').trim().replace(/\/+$/, '');
   const code = (localStorage.getItem(CLOUD_CODE_STORAGE) || '').trim();
   if (!rawUrl || code.length < 6) return null;
   const bucket = hashSyncCode(code);
-  return `${rawUrl}/rebuild_sync/${bucket}.json`;
+  return `${rawUrl}/rebuild_sync/${bucket}${suffix}.json`;
+}
+
+// Gộp mảng theo id (ưu tiên bản mới hơn nếu trùng id, không mất mục tạo ở máy kia)
+function mergeArrayById(localArr, cloudArr, preferCloud = true) {
+  const map = new Map();
+  const first = preferCloud ? (localArr || []) : (cloudArr || []);
+  const second = preferCloud ? (cloudArr || []) : (localArr || []);
+  first.forEach(item => { if (item && item.id) map.set(item.id, item); });
+  second.forEach(item => { if (item && item.id) map.set(item.id, item); });
+  return Array.from(map.values()).sort((a, b) => (b.createdAt || Number(b.id) || 0) - (a.createdAt || Number(a.id) || 0));
+}
+
+// Gộp logs theo từng ngày (hợp nhất thói quen đã tick, lấy max phút tập trung)
+function mergeLogs(localLogs, cloudLogs) {
+  const normL = normalizeLogs(localLogs);
+  const normC = normalizeLogs(cloudLogs);
+  const keys = new Set([...Object.keys(normL), ...Object.keys(normC)]);
+  const out = {};
+  keys.forEach(k => {
+    const l = normL[k] || { completed: [], mood: 0, note: '', focusMinutes: 0, focusSessions: 0 };
+    const c = normC[k] || { completed: [], mood: 0, note: '', focusMinutes: 0, focusSessions: 0 };
+    out[k] = {
+      completed: Array.from(new Set([...(l.completed || []), ...(c.completed || [])])),
+      mood: c.mood || l.mood || 0,
+      note: (c.note && c.note.length >= (l.note || '').length) ? c.note : (l.note || c.note || ''),
+      focusMinutes: Math.max(l.focusMinutes || 0, c.focusMinutes || 0),
+      focusSessions: Math.max(l.focusSessions || 0, c.focusSessions || 0)
+    };
+  });
+  return out;
+}
+
+// Gộp thông minh 2 state (PC <-> iPad <-> iPhone)
+function mergeStates(localSt, cloudSt) {
+  if (!cloudSt || !cloudSt.habits) return localSt;
+  const preferCloud = (cloudSt.updatedAt || 0) >= (localSt.updatedAt || 0);
+  const lp = localSt.profile || DEFAULT_PROFILE;
+  const cp = cloudSt.profile || DEFAULT_PROFILE;
+  const lh = localSt.health || DEFAULT_HEALTH;
+  const ch = cloudSt.health || DEFAULT_HEALTH;
+
+  return {
+    habits: (preferCloud && Array.isArray(cloudSt.habits) && cloudSt.habits.length) ? cloudSt.habits : localSt.habits,
+    logs: mergeLogs(localSt.logs, cloudSt.logs),
+    thoughts: mergeArrayById(localSt.thoughts, cloudSt.thoughts, preferCloud),
+    fomo: mergeArrayById(localSt.fomo, cloudSt.fomo, preferCloud),
+    expenses: mergeArrayById(localSt.expenses, cloudSt.expenses, preferCloud),
+    debts: mergeArrayById(localSt.debts, cloudSt.debts, preferCloud),
+    studyLinks: mergeArrayById(localSt.studyLinks, cloudSt.studyLinks, preferCloud),
+    health: {
+      height: (preferCloud ? ch.height : lh.height) || ch.height || lh.height || '',
+      weight: (preferCloud ? ch.weight : lh.weight) || ch.weight || lh.weight || '',
+      jump: (preferCloud ? ch.jump : lh.jump) || ch.jump || lh.jump || '',
+      runKm: (preferCloud ? ch.runKm : lh.runKm) || ch.runKm || lh.runKm || '',
+      runMins: (preferCloud ? ch.runMins : lh.runMins) || ch.runMins || lh.runMins || '',
+      otherPr: (preferCloud ? ch.otherPr : lh.otherPr) || ch.otherPr || lh.otherPr || '',
+      workouts: mergeArrayById(lh.workouts, ch.workouts, preferCloud)
+    },
+    chatHistory: (cloudSt.chatHistory?.length || 0) >= (localSt.chatHistory?.length || 0)
+      ? (cloudSt.chatHistory || [])
+      : (localSt.chatHistory || []),
+    journals: mergeArrayById(localSt.journals, cloudSt.journals, preferCloud),
+    profile: {
+      name: (preferCloud ? cp.name : lp.name) || cp.name || lp.name || DEFAULT_PROFILE.name,
+      mantra: (preferCloud ? cp.mantra : lp.mantra) || cp.mantra || lp.mantra || DEFAULT_PROFILE.mantra,
+      theme: (preferCloud ? cp.theme : lp.theme) || cp.theme || lp.theme || 'emerald',
+      avatar: (preferCloud ? cp.avatar : lp.avatar) || cp.avatar || lp.avatar || '',
+      cover: (preferCloud ? cp.cover : lp.cover) || cp.cover || lp.cover || '',
+      wallpaper: (preferCloud ? cp.wallpaper : lp.wallpaper) || cp.wallpaper || lp.wallpaper || ''
+    },
+    game: window.Game ? window.Game.mergeCloud(localSt.game, cloudSt.game) : (cloudSt.game || localSt.game),
+    updatedAt: Math.max(localSt.updatedAt || 0, cloudSt.updatedAt || 0)
+  };
+}
+
+// Tách riêng ảnh lên nhánh _media.json để thao tác hằng ngày chỉ đẩy vài KB siêu nhẹ
+async function syncPushMedia() {
+  const mediaEp = getCloudEndpoint('_media');
+  if (!mediaEp) return;
+  const p = state.profile || DEFAULT_PROFILE;
+  try {
+    await fetch(mediaEp, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        avatar: p.avatar || '',
+        cover: p.cover || '',
+        wallpaper: p.wallpaper || '',
+        updatedAt: Date.now()
+      })
+    });
+  } catch (e) {}
+}
+
+async function syncPullMedia() {
+  const mediaEp = getCloudEndpoint('_media');
+  if (!mediaEp) return;
+  try {
+    const res = await fetch(mediaEp);
+    if (!res.ok) return;
+    const m = await res.json();
+    if (!m) return;
+    if (!state.profile) state.profile = { ...DEFAULT_PROFILE };
+    let changed = false;
+    ['avatar', 'cover', 'wallpaper'].forEach(k => {
+      if (m[k] && m[k] !== state.profile[k]) {
+        state.profile[k] = m[k];
+        changed = true;
+      }
+    });
+    if (changed) {
+      saveState(true);
+      renderProfile();
+    }
+  } catch (e) {}
+}
+
+// Lưu tự động 1 bản sao lưu dự phòng trên Cloud mỗi ngày
+async function maybeBackupCloud(payload) {
+  const today = getDateKey();
+  if (localStorage.getItem('rebuild_last_cloud_backup_v1') === today) return;
+  const backupEp = getCloudEndpoint('_backup');
+  if (!backupEp) return;
+  try {
+    const res = await fetch(backupEp, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...payload, backupDate: today })
+    });
+    if (res.ok) localStorage.setItem('rebuild_last_cloud_backup_v1', today);
+  } catch (e) {}
+}
+
+async function restoreCloudBackup() {
+  const backupEp = getCloudEndpoint('_backup');
+  if (!backupEp) {
+    showToast('Vui lòng kết nối Cloud Sync trước!');
+    return;
+  }
+  const ok = await uiConfirm({
+    icon: '♻️',
+    title: 'Khôi phục bản sao lưu Cloud',
+    message: 'Khôi phục dữ liệu từ bản sao lưu dự phòng gần nhất trên Firebase?',
+    okText: 'Khôi phục'
+  });
+  if (!ok) return;
+  try {
+    const res = await fetch(backupEp);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    if (!data || !data.habits) {
+      showToast('Chưa có bản sao lưu dự phòng nào trên Cloud.');
+      return;
+    }
+    state = mergeStates(state, data);
+    window.state = state;
+    if (window.Game) window.Game.migrate(state);
+    saveState(true);
+    await syncPullMedia();
+    renderAll();
+    showToast(`♻️ Đã khôi phục bản sao lưu ngày ${data.backupDate || ''}!`);
+  } catch (err) {
+    showToast(`⚠️ Không khôi phục được: ${err.message}`);
+  }
 }
 
 function setSyncBadge(status, label) {
@@ -446,8 +616,15 @@ async function syncPush(silent = false) {
   }
   setSyncBadge('syncing', 'Đang đẩy...');
   try {
+    // Tách ảnh ra khỏi payload chính để mỗi lần tick chỉ gửi vài KB siêu nhanh
+    const lightProfile = {
+      name: state.profile?.name || DEFAULT_PROFILE.name,
+      mantra: state.profile?.mantra || DEFAULT_PROFILE.mantra,
+      theme: state.profile?.theme || 'emerald'
+    };
     const payload = {
       ...state,
+      profile: lightProfile,
       _syncPrefs: {
         geminiKey: localStorage.getItem(GEMINI_KEY_STORAGE) || '',
         geminiModel: getSelectedModel(),
@@ -460,8 +637,14 @@ async function syncPush(silent = false) {
       body: JSON.stringify(payload)
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    if (calcDataRichness(state) > 0) {
+      maybeBackupCloud(payload);
+    }
     setSyncBadge('synced', 'Đã đồng bộ');
-    if (!silent) showToast('☁️ Đã đẩy dữ liệu lên Cloud thành công!');
+    if (!silent) {
+      await syncPushMedia();
+      showToast('☁️ Đã đẩy dữ liệu & ảnh lên Cloud thành công!');
+    }
     return true;
   } catch (err) {
     setSyncBadge('error', 'Lỗi Sync');
@@ -523,6 +706,7 @@ async function syncPull(silent = false) {
     if (window.Game) window.Game.migrate(state);
     applySyncedPrefs(cloudData);
     saveState(true);
+    await syncPullMedia();
     renderAll();
     setSyncBadge('synced', 'Đã đồng bộ');
     if (!silent) showToast('☁️ Đã tải dữ liệu mới nhất từ Cloud!');
@@ -575,37 +759,28 @@ async function syncSmart(silent = true) {
     );
 
     if (shouldPull) {
-      // Lưu bản dự phòng cục bộ trước khi cập nhật từ Cloud
       try { localStorage.setItem('rebuild_backup_prev_v1', JSON.stringify(state)); } catch (e) {}
-      state = {
-        habits: Array.isArray(cloudData.habits) && cloudData.habits.length ? cloudData.habits : [...DEFAULT_HABITS],
-        logs: normalizeLogs(cloudData.logs),
-        thoughts: Array.isArray(cloudData.thoughts) ? cloudData.thoughts : [],
-        fomo: Array.isArray(cloudData.fomo) ? cloudData.fomo : [],
-        expenses: Array.isArray(cloudData.expenses) ? cloudData.expenses : [],
-        debts: Array.isArray(cloudData.debts) ? cloudData.debts : [],
-        studyLinks: Array.isArray(cloudData.studyLinks) ? cloudData.studyLinks : [...DEFAULT_STUDY_LINKS],
-        health: {
-          ...DEFAULT_HEALTH,
-          ...(cloudData.health || {}),
-          workouts: Array.isArray(cloudData.health?.workouts) ? cloudData.health.workouts : []
-        },
-        chatHistory: Array.isArray(cloudData.chatHistory) ? cloudData.chatHistory : [],
-        journals: Array.isArray(cloudData.journals) ? cloudData.journals : [],
-        profile: { ...DEFAULT_PROFILE, ...(cloudData.profile || {}) },
-        game: window.Game ? window.Game.mergeCloud(state.game, cloudData.game) : (cloudData.game || state.game),
-        updatedAt: cloudTime
-      };
+      state = mergeStates(state, cloudData);
       window.state = state;
       if (window.Game) window.Game.migrate(state);
       applySyncedPrefs(cloudData);
       saveState(true);
+      await syncPullMedia();
       renderAll();
       setSyncBadge('synced', 'Đã đồng bộ');
-      if (!silent) showToast('☁️ Đã cập nhật dữ liệu mới nhất từ Cloud!');
+      if (!silent) showToast('☁️ Đã gộp & đồng bộ dữ liệu mới nhất từ Cloud!');
     } else if (localRichness > 0 || cloudRichness === 0) {
+      if (cloudData && cloudData.habits && cloudRichness > 0) {
+        state = mergeStates(state, cloudData);
+        window.state = state;
+        if (window.Game) window.Game.migrate(state);
+        saveState(true);
+        renderAll();
+      }
       await syncPush(silent);
+      await syncPullMedia();
     } else {
+      await syncPullMedia();
       setSyncBadge('synced', 'Đã đồng bộ');
     }
   } catch (err) {
@@ -855,6 +1030,7 @@ const timer = {
   remainingSec: 40 * 60,
   totalSec: 40 * 60,
   running: false,
+  endTime: 0,
   interval: null
 };
 
@@ -882,20 +1058,26 @@ function renderTimer() {
   document.getElementById('focus-sessions-count').textContent = log.focusSessions || 0;
 }
 
+function syncTimerTick() {
+  if (!timer.running || !timer.endTime) return;
+  const left = Math.max(0, Math.round((timer.endTime - Date.now()) / 1000));
+  timer.remainingSec = left;
+  renderTimer();
+  if (left <= 0) {
+    onTimerComplete();
+  }
+}
+
 function toggleTimer() {
   if (timer.running) {
+    syncTimerTick();
     clearInterval(timer.interval);
     timer.running = false;
+    timer.endTime = 0;
   } else {
     timer.running = true;
-    timer.interval = setInterval(() => {
-      if (timer.remainingSec > 0) {
-        timer.remainingSec--;
-        renderTimer();
-      } else {
-        onTimerComplete();
-      }
-    }, 1000);
+    timer.endTime = Date.now() + timer.remainingSec * 1000;
+    timer.interval = setInterval(syncTimerTick, 500);
   }
   renderTimer();
 }
@@ -929,6 +1111,7 @@ function onTimerComplete() {
 function resetTimer() {
   clearInterval(timer.interval);
   timer.running = false;
+  timer.endTime = 0;
   timer.totalSec = (timer.isBreak ? timer.breakMins : timer.workMins) * 60;
   timer.remainingSec = timer.totalSec;
   renderTimer();
@@ -937,6 +1120,7 @@ function resetTimer() {
 function skipTimerPhase() {
   clearInterval(timer.interval);
   timer.running = false;
+  timer.endTime = 0;
   timer.isBreak = !timer.isBreak;
   timer.totalSec = (timer.isBreak ? timer.breakMins : timer.workMins) * 60;
   timer.remainingSec = timer.totalSec;
@@ -1307,6 +1491,7 @@ function renderFomoTab() {
               ${!isPaid && d.due ? '<button type="button" class="btn btn-ghost btn-sm btn-debt-cal" title="Thêm nhắc hạn trả vào Google Calendar">📅 Nhắc lịch</button>' : ''}
               ${!isPaid ? '<button type="button" class="btn btn-accent btn-sm btn-pay-part">💸 Trả bớt</button>' : ''}
               ${!isPaid ? '<button type="button" class="btn btn-primary btn-sm btn-pay-all">✅ Trả hết</button>' : ''}
+              <button type="button" class="btn btn-ghost btn-sm btn-edit-debt" title="Sửa số tiền nợ">✏️</button>
               <button type="button" class="btn-delete-habit btn-del-debt" title="Xoá khoản nợ">×</button>
             </div>
           </div>
@@ -1386,6 +1571,24 @@ function renderFomoTab() {
           });
         }
 
+        div.querySelector('.btn-edit-debt').addEventListener('click', async () => {
+          const newAmt = await uiPrompt({
+            icon: '✏️',
+            title: `Sửa tổng nợ "${d.name}"`,
+            message: 'Nhập lại tổng số tiền nợ (VNĐ):',
+            okText: 'Lưu',
+            inputType: 'number',
+            defaultValue: String(total)
+          });
+          const num = Number(newAmt);
+          if (!num || num <= 0) return;
+          d.total = num;
+          if (d.paid > d.total) d.paid = d.total;
+          saveState();
+          renderAll();
+          showToast(`✏️ Đã cập nhật khoản nợ "${d.name}"!`);
+        });
+
         div.querySelector('.btn-del-debt').addEventListener('click', async () => {
           const ok = await uiConfirm({
             icon: '🗑️',
@@ -1463,12 +1666,28 @@ function renderFomoTab() {
     });
   }
 
-  // Cashflow list (latest 30)
+  // Cashflow list + Monthly filter
+  const monthInput = document.getElementById('cashflow-month-filter');
+  const currentMonth = getDateKey().slice(0, 7);
+  if (monthInput && !monthInput.value) monthInput.value = currentMonth;
+  const selectedMonth = monthInput ? monthInput.value : '';
+
+  const filteredExp = selectedMonth
+    ? state.expenses.filter(e => (e.date || '').startsWith(selectedMonth))
+    : state.expenses;
+
+  const monthIn = filteredExp.filter(e => e.type === 'in').reduce((s, e) => s + Number(e.amount || 0), 0);
+  const monthOut = filteredExp.filter(e => (e.type || 'out') === 'out').reduce((s, e) => s + Number(e.amount || 0), 0);
+  const monthSumEl = document.getElementById('cashflow-month-summary');
+  if (monthSumEl) {
+    monthSumEl.textContent = `Tháng ${selectedMonth || 'tất cả'}: +${formatVND(monthIn)} • -${formatVND(monthOut)}`;
+  }
+
   const expList = document.getElementById('expense-list');
   expList.innerHTML = '';
-  const recentExp = state.expenses.slice(0, 30);
+  const recentExp = filteredExp.slice(0, 40);
   if (!recentExp.length) {
-    expList.innerHTML = '<div class="empty-state">Chưa ghi giao dịch tiền vào / tiền ra nào.</div>';
+    expList.innerHTML = '<div class="empty-state">Chưa có giao dịch nào trong tháng này.</div>';
   } else {
     recentExp.forEach(exp => {
       const isIn = exp.type === 'in';
@@ -1481,9 +1700,26 @@ function renderFomoTab() {
         </div>
         <div class="btn-group" style="align-items:center">
           <span class="${isIn ? 'income-amount' : 'expense-amount'}">${isIn ? '+' : '-'}${formatVND(exp.amount)}</span>
+          <button type="button" class="btn btn-ghost btn-sm btn-edit-exp" style="padding:3px 7px;" title="Sửa số tiền">✏️</button>
           <button class="btn-delete-habit" title="Xoá">×</button>
         </div>
       `;
+      div.querySelector('.btn-edit-exp').addEventListener('click', async () => {
+        const raw = await uiPrompt({
+          icon: '✏️',
+          title: `Sửa "${exp.name}"`,
+          message: 'Nhập lại số tiền (VNĐ):',
+          okText: 'Lưu',
+          inputType: 'number',
+          defaultValue: String(exp.amount)
+        });
+        const num = Number(raw);
+        if (!num || num <= 0) return;
+        exp.amount = num;
+        saveState();
+        renderAll();
+        showToast('✏️ Đã cập nhật số tiền!');
+      });
       div.querySelector('.btn-delete-habit').addEventListener('click', () => {
         state.expenses = state.expenses.filter(e => e.id !== exp.id);
         saveState();
@@ -1882,7 +2118,14 @@ function renderHealthTab() {
 /* ============================================================
    GOOGLE CALENDAR 2-WAY INTEGRATION (OAUTH + CALENDAR API v3)
    ============================================================ */
-let gcalEvents = [];
+const GCAL_CACHE_STORAGE = 'rebuild_gcal_cache_v1';
+let gcalEvents = (() => {
+  try {
+    const raw = localStorage.getItem(GCAL_CACHE_STORAGE);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (e) { return []; }
+})();
 let gcalTokenClient = null;
 
 function getGCalToken() {
@@ -1959,9 +2202,13 @@ function renderCalendarTab() {
   if (!listEl) return;
   listEl.innerHTML = '';
 
-  if (!token) {
-    listEl.innerHTML = '<div class="empty-state">Bấm <strong>🔗 Kết nối Google</strong> để hiển thị lịch học & lịch cá nhân 7 ngày tới ngay tại đây.</div>';
+  if (!token && !gcalEvents.length) {
+    listEl.innerHTML = '<div class="empty-state">Bấm <strong>🔗 Kết nối</strong> để xem lịch 7 ngày tới.</div>';
     return;
+  }
+
+  if (!token && gcalEvents.length) {
+    statusEl.textContent = 'Đã lưu tạm • Bấm 🔗 để cập nhật mới';
   }
 
   if (!gcalEvents.length) {
@@ -2070,6 +2317,7 @@ async function fetchGCalEvents(silent = false) {
     }
     const data = await res.json();
     gcalEvents = Array.isArray(data.items) ? data.items : [];
+    try { localStorage.setItem(GCAL_CACHE_STORAGE, JSON.stringify(gcalEvents)); } catch (e) {}
     renderCalendarTab();
     if (!silent) showToast(`📅 Đã tải ${gcalEvents.length} sự kiện từ Google Calendar!`);
   } catch (err) {
@@ -2574,6 +2822,11 @@ function initEvents() {
     showToast(`🟢 Đã cộng +${formatVND(amt)} vào Số dư ví!`);
   });
 
+  const monthFilterEl = document.getElementById('cashflow-month-filter');
+  if (monthFilterEl) {
+    monthFilterEl.addEventListener('change', () => renderFomoTab());
+  }
+
   // Finance Sub-tabs
   document.querySelectorAll('#finance-subtabs .sub-tab').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -2746,8 +2999,9 @@ function initEvents() {
     const file = e.target.files[0];
     if (!file) return;
     try {
-      state.profile.avatar = await compressImage(file, 320, 320, 0.85);
+      state.profile.avatar = await compressImage(file, 320, 320, 0.82);
       saveState();
+      syncPushMedia();
       renderProfile();
       showToast('✨ Đã cập nhật ảnh đại diện của bạn!');
     } catch {
@@ -2760,8 +3014,9 @@ function initEvents() {
     const file = e.target.files[0];
     if (!file) return;
     try {
-      state.profile.cover = await compressImage(file, 1200, 420, 0.82);
+      state.profile.cover = await compressImage(file, 1200, 420, 0.78);
       saveState();
+      syncPushMedia();
       renderProfile();
       showToast('🌄 Đã cập nhật ảnh bìa!');
     } catch {
@@ -2795,8 +3050,9 @@ function initEvents() {
     const file = e.target.files[0];
     if (!file) return;
     try {
-      state.profile.wallpaper = await compressImage(file, 1440, 1440, 0.78);
+      state.profile.wallpaper = await compressImage(file, 1280, 1280, 0.72);
       saveState();
+      syncPushMedia();
       renderProfile();
       showToast('🎨 Đã cập nhật ảnh nền toàn ứng dụng!');
     } catch {
@@ -2810,6 +3066,7 @@ function initEvents() {
     state.profile.cover = '';
     state.profile.wallpaper = '';
     saveState();
+    syncPushMedia();
     renderProfile();
     showToast('Đã xoá ảnh đại diện, ảnh bìa và ảnh nền.');
   });
@@ -2855,10 +3112,16 @@ function initEvents() {
     await syncPush(false);
   });
 
-  // Auto-sync when returning to tab / iPhone PWA app
+  const restoreBtn = document.getElementById('btn-sync-restore-backup');
+  if (restoreBtn) {
+    restoreBtn.addEventListener('click', restoreCloudBackup);
+  }
+
+  // Auto-sync & Pomodoro catch-up when returning to tab / iPhone PWA app
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && getCloudEndpoint()) {
-      syncSmart(true);
+    if (document.visibilityState === 'visible') {
+      syncTimerTick();
+      if (getCloudEndpoint()) syncSmart(true);
     }
   });
 
@@ -3118,7 +3381,17 @@ showDailyGreeting();
 syncSmart(true);
 if (getGCalToken()) fetchGCalEvents(true);
 
-// Register PWA Service Worker when served over HTTP/HTTPS
+// Register PWA Service Worker & notify smoothly on updates
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-  navigator.serviceWorker.register('./sw.js').catch(() => {});
+  navigator.serviceWorker.register('./sw.js').then((reg) => {
+    reg.addEventListener('updatefound', () => {
+      const nw = reg.installing;
+      if (!nw) return;
+      nw.addEventListener('statechange', () => {
+        if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+          showToast('✨ Đã có bản mới — tải lại trang để cập nhật!');
+        }
+      });
+    });
+  }).catch(() => {});
 }

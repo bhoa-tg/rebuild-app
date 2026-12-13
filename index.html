@@ -13,8 +13,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=32" />
-  <link rel="stylesheet" href="game.css?v=32" />
+  <link rel="stylesheet" href="styles.css?v=33" />
+  <link rel="stylesheet" href="game.css?v=33" />
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
@@ -377,7 +377,11 @@
         <div id="subtab-cashflow" class="sub-panel">
           <div class="card">
             <div class="card-header">
-              <h3>Thu / Chi 💸</h3>
+              <div>
+                <h3>Thu / Chi 💸</h3>
+                <p id="cashflow-month-summary" class="muted small">Tháng này: +0đ / -0đ</p>
+              </div>
+              <input type="month" id="cashflow-month-filter" class="input" style="max-width: 155px;" title="Lọc theo tháng" />
             </div>
 
             <form id="expense-form" class="stack-form">
@@ -854,9 +858,10 @@
         <input type="password" id="input-sync-code" class="input" placeholder="Ví dụ: rebuild-2026-cuatoi" autocomplete="off" />
 
         <div class="modal-actions" style="flex-wrap: wrap; gap: 8px;">
-          <div class="btn-group">
-            <button type="button" id="btn-sync-pull" class="btn btn-ghost btn-sm" title="Lấy dữ liệu mới nhất từ Cloud về máy này">⬇ Tải từ Cloud</button>
-            <button type="button" id="btn-sync-push" class="btn btn-ghost btn-sm" title="Gửi dữ liệu máy này lên Cloud">⬆ Đẩy lên Cloud</button>
+          <div class="btn-group" style="flex-wrap: wrap;">
+            <button type="button" id="btn-sync-pull" class="btn btn-ghost btn-sm" title="Lấy dữ liệu mới nhất từ Cloud về máy này">⬇ Tải</button>
+            <button type="button" id="btn-sync-push" class="btn btn-ghost btn-sm" title="Gửi dữ liệu máy này lên Cloud">⬆ Đẩy</button>
+            <button type="button" id="btn-sync-restore-backup" class="btn btn-ghost btn-sm" title="Khôi phục bản sao lưu dự phòng trên Cloud">♻️ Bản sao lưu</button>
           </div>
           <button type="submit" class="btn btn-primary">☁️ Lưu & Đồng bộ</button>
         </div>
@@ -913,7 +918,7 @@
   <!-- Toast Notification -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="game.js?v=32"></script>
-  <script src="app.js?v=32"></script>
+  <script src="game.js?v=33"></script>
+  <script src="app.js?v=33"></script>
 </body>
 </html>
