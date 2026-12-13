@@ -534,6 +534,24 @@ async function syncPull(silent = false) {
   }
 }
 
+function calcDataRichness(st) {
+  if (!st || typeof st !== 'object') return 0;
+  let score = 0;
+  if (st.profile?.avatar) score += 5;
+  if (st.profile?.cover) score += 5;
+  if (st.profile?.wallpaper) score += 5;
+  if (st.profile?.name && st.profile.name !== DEFAULT_PROFILE.name) score += 3;
+  score += (Array.isArray(st.debts) ? st.debts.length : 0) * 4;
+  score += (Array.isArray(st.expenses) ? st.expenses.length : 0) * 2;
+  score += (Array.isArray(st.journals) ? st.journals.length : 0) * 4;
+  score += (Array.isArray(st.fomo) ? st.fomo.length : 0) * 2;
+  score += Object.keys(st.logs || {}).length * 3;
+  score += (Array.isArray(st.health?.workouts) ? st.health.workouts.length : 0) * 3;
+  if (st.health?.height || st.health?.weight || st.health?.jump) score += 4;
+  if (st.game?.xp > 0) score += 5;
+  return score;
+}
+
 async function syncSmart(silent = true) {
   const endpoint = getCloudEndpoint();
   if (!endpoint) {
@@ -547,8 +565,18 @@ async function syncSmart(silent = true) {
     const cloudData = await res.json();
     const cloudTime = cloudData?.updatedAt || 0;
     const localTime = state.updatedAt || 0;
+    const cloudRichness = calcDataRichness(cloudData);
+    const localRichness = calcDataRichness(state);
 
-    if (cloudData && cloudData.habits && cloudTime > localTime) {
+    // Bảo vệ dữ liệu: nếu máy này gần như trống mà Cloud có dữ liệu thật -> LUÔN tải về, không bao giờ ghi đè Cloud!
+    const shouldPull = cloudData && cloudData.habits && (
+      (localRichness === 0 && cloudRichness > 0) ||
+      (cloudTime > localTime && !(cloudRichness === 0 && localRichness > 0))
+    );
+
+    if (shouldPull) {
+      // Lưu bản dự phòng cục bộ trước khi cập nhật từ Cloud
+      try { localStorage.setItem('rebuild_backup_prev_v1', JSON.stringify(state)); } catch (e) {}
       state = {
         habits: Array.isArray(cloudData.habits) && cloudData.habits.length ? cloudData.habits : [...DEFAULT_HABITS],
         logs: normalizeLogs(cloudData.logs),
@@ -570,12 +598,15 @@ async function syncSmart(silent = true) {
       };
       window.state = state;
       if (window.Game) window.Game.migrate(state);
+      applySyncedPrefs(cloudData);
       saveState(true);
       renderAll();
       setSyncBadge('synced', 'Đã đồng bộ');
       if (!silent) showToast('☁️ Đã cập nhật dữ liệu mới nhất từ Cloud!');
-    } else {
+    } else if (localRichness > 0 || cloudRichness === 0) {
       await syncPush(silent);
+    } else {
+      setSyncBadge('synced', 'Đã đồng bộ');
     }
   } catch (err) {
     setSyncBadge('error', 'Lỗi Sync');

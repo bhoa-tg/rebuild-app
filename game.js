@@ -355,9 +355,9 @@
     return appState.game;
   }
 
-  function persist() {
+  function persist(skipCloud = false) {
     if (typeof global.saveState === 'function') {
-      global.saveState();
+      global.saveState(skipCloud);
     }
   }
 
@@ -688,7 +688,8 @@
         claimed: false
       }))
     };
-    persist();
+    // Không tăng updatedAt khi chỉ tự sinh nhiệm vụ lúc mở trang (tránh ghi đè Cloud)
+    persist(true);
     return g.quests.daily.list;
   }
 
@@ -1053,7 +1054,7 @@
     });
 
     if (unlockedNew.length) {
-      persist();
+      persist(silent);
       if (!silent) {
         const first = unlockedNew[0];
         if (typeof global.showToast === 'function') {
