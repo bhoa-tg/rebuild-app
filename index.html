@@ -13,8 +13,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=29" />
-  <link rel="stylesheet" href="game.css?v=29" />
+  <link rel="stylesheet" href="styles.css?v=30" />
+  <link rel="stylesheet" href="game.css?v=30" />
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
@@ -736,9 +736,9 @@
       <div id="coach-key-box" class="coach-key-box" style="margin-bottom: 10px;">
         <div class="form-row">
           <input type="password" id="gemini-api-key" class="input" placeholder="Gemini API Key..." autocomplete="off" />
-          <select id="gemini-model" class="input" style="max-width: 200px;">
-            <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite</option>
-            <option value="gemini-3.5-flash">gemini-3.5-flash</option>
+          <select id="gemini-model" class="input" style="max-width: 210px;">
+            <option value="gemini-3.5-flash">gemini-3.5-flash (Thông minh)</option>
+            <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Nhanh)</option>
             <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite</option>
           </select>
           <button id="btn-save-key" class="btn btn-primary btn-sm">Lưu</button>
@@ -750,10 +750,10 @@
       </div>
 
       <div class="quick-prompts" id="quick-prompts">
-        <button type="button" class="chip-btn" data-prompt="Đánh giá tiến độ hôm nay của mình và cho mình 1 việc nên làm ngay bây giờ.">📊 Đánh giá</button>
-        <button type="button" class="chip-btn" data-prompt="Mình đang bị mất tập trung và muốn cầm điện thoại lướt mạng xã hội. Cứu mình ngay trong 3 bước ngắn!">😵 Mất tập trung</button>
-        <button type="button" class="chip-btn" data-prompt="Mình đang bị FOMO muốn mua một món đồ ngoài kế hoạch. Hỏi mình vài câu để tỉnh táo lại nhé!">🛒 Chống FOMO</button>
-        <button type="button" class="chip-btn" data-prompt="Giúp mình lên khung giờ buổi tối từ bây giờ đến 23:00 để học xong, vận động và ngủ sớm.">🌙 Lịch tối</button>
+        <button type="button" class="chip-btn" data-prompt="Dựa vào giờ hiện tại và chỉ số yếu nhất của mình, giao cho mình 1 việc cụ thể nên làm ngay bây giờ!">⚔️ Giao việc ngay</button>
+        <button type="button" class="chip-btn" data-prompt="Đánh giá tiến độ hôm nay của mình theo đúng giờ hiện tại.">📊 Đánh giá</button>
+        <button type="button" class="chip-btn" data-prompt="Mình đang bị mất tập trung và muốn lướt điện thoại. Kéo mình lại trong 3 bước ngắn!">😵 Mất tập trung</button>
+        <button type="button" class="chip-btn" data-prompt="Mình đang bị FOMO muốn mua đồ. Hỏi mình 2 câu để tỉnh táo lại!">🛒 Chống FOMO</button>
       </div>
 
       <div id="chat-messages" class="chat-messages" style="height: 320px;"></div>
@@ -912,7 +912,7 @@
   <!-- Toast Notification -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="game.js?v=29"></script>
-  <script src="app.js?v=29"></script>
+  <script src="game.js?v=30"></script>
+  <script src="app.js?v=30"></script>
 </body>
 </html>

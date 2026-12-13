@@ -1544,17 +1544,40 @@ function buildCoachSystemPrompt() {
   const shareContext = document.getElementById('coach-share-context')?.checked ?? true;
   const p = state.profile || DEFAULT_PROFILE;
   const userName = p.name && p.name !== DEFAULT_PROFILE.name ? p.name : 'bạn';
-  let base = `Bạn là Coach cá nhân về kỷ luật và phát triển bản thân trong ứng dụng REBUILD.
-Phong cách giao tiếp:
-- Nói tiếng Việt tự nhiên, gần gũi, thẳng thắn, thực tế và truyền động lực (không giáo điều sáo rỗng).
-- Câu trả lời ngắn gọn, súc tích, dễ hành động ngay lập tức.
-- Tên người dùng: ${userName}. Câu tuyên ngôn cá nhân: "${p.mantra || DEFAULT_PROFILE.mantra}".
-- Người dùng là sinh viên đang thay đổi bản thân: mục tiêu ngủ trước 23:00 (dậy 5h15), giảm lướt mạng xã hội, tăng tập trung học tập, không ăn vặt/ăn đêm, chống FOMO chi tiêu, chơi bóng chuyền/tập luyện, nghe nhạc và chăm chút ngoại hình chỉn chu.`;
+
+  const now = new Date();
+  const days = ['Chủ Nhật', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'];
+  const hour = now.getHours();
+  const min = now.getMinutes();
+  const nowStr = `${String(hour).padStart(2, '0')}:${String(min).padStart(2, '0')}`;
+  const dateFull = `${days[now.getDay()]}, ${now.getDate()}/${now.getMonth() + 1}/${now.getFullYear()}`;
+  let timeOfDay = 'Buổi sáng';
+  if (hour < 5) timeOfDay = 'Rất khuya (đáng lẽ đang ngủ!)';
+  else if (hour < 11) timeOfDay = 'Buổi sáng';
+  else if (hour < 14) timeOfDay = 'Buổi trưa';
+  else if (hour < 18) timeOfDay = 'Buổi chiều';
+  else if (hour < 22) timeOfDay = 'Buổi tối';
+  else timeOfDay = 'Sắp đến giờ ngủ (23:00)';
+
+  const minsToSleep = (23 * 60) - (hour * 60 + min);
+  const sleepHint = minsToSleep > 0
+    ? `Còn khoảng ${Math.floor(minsToSleep / 60)} giờ ${minsToSleep % 60} phút nữa tới giờ đi ngủ 23:00.`
+    : 'Đã quá giờ đi ngủ 23:00 — hãy khuyên người dùng kết thúc ngày và đi ngủ ngay!';
+
+  let base = `Bạn là Sư phụ / Coach cá nhân của ${userName} trong hệ thống REBUILD.
+THỜI GIAN HIỆN TẠI (BẮT BUỘC KIỂM TRA TRƯỚC KHI TRẢ LỜI):
+- Bây giờ là: ${nowStr} (${timeOfDay}) — ${dateFull}.
+- ${sleepHint}
+
+QUY TẮC GIAO TIẾP BẮT BUỘC:
+1. LUÔN căn cứ đúng giờ hiện tại (${nowStr}): KHÔNG bao giờ chào sai buổi, KHÔNG gợi ý lịch cho khung giờ đã qua, KHÔNG khuyên vận động mạnh hay ăn uống lúc khuya (sau 21:30).
+2. Giọng điệu: thẳng thắn, gần gũi, khích lệ thực tế, KHÔNG sến, KHÔNG dài dòng, KHÔNG giáo điều.
+3. Độ dài: tối đa 4-6 dòng ngắn gọn (hoặc 2-3 gạch đầu dòng hành động làm được NGAY).
+4. Mục tiêu của ${userName}: ngủ trước 23:00 (dậy 5:15), giảm lướt MXH, tập trung học, không ăn vặt/ăn đêm, trả hết nợ & chống FOMO, chơi bóng chuyền/tập luyện, ngoại hình chỉn chu. Tuyên ngôn: "${p.mantra || DEFAULT_PROFILE.mantra}".`;
 
   if (!shareContext) return base;
 
   const todayKey = getDateKey();
-  const nowStr = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
   const log = getDayLog(todayKey);
   const pct = calcDayPercent(todayKey);
   const overallStreak = calcOverallStreak();
@@ -1578,21 +1601,32 @@ Phong cách giao tiếp:
     h.runKm ? `Chạy xa nhất ${h.runKm}km${h.runMins ? ' (' + h.runMins + 'p)' : ''}` : ''
   ].filter(Boolean).join(', ') || 'Chưa cập nhật';
 
+  const gameContext = window.Game && typeof window.Game.getContextForAI === 'function'
+    ? window.Game.getContextForAI()
+    : '';
+  const customToday = (state.game?.quests?.customByDate?.[todayKey] || [])
+    .map(t => `${t.done ? '[x]' : '[ ]'} ${t.title}`).join('; ') || 'Không có';
+  const sysQuests = (state.game?.quests?.daily?.list || [])
+    .map(q => `${q.done ? '[x]' : '[ ]'} ${q.title} (${q.progress || 0}/${q.target})`).join('; ') || 'Chưa có';
+
   return `${base}
 
-DỮ LIỆU THỰC TẾ HÔM NAY (${todayKey}, hiện tại ${nowStr}):
-- Điểm kỷ luật hôm nay: ${pct}% | Chuỗi kỷ luật (>=80%): ${overallStreak} ngày
-- Đã hoàn thành: ${doneHabits.length ? doneHabits.join(', ') : 'Chưa có'}
-- Chưa hoàn thành: ${todoHabits.length ? todoHabits.join(', ') : 'Đã xong hết!'}
-- Tập trung hôm nay: ${log.focusMinutes || 0} phút (${log.focusSessions || 0} phiên Pomodoro)
-- Chi tiêu hôm nay: ${formatVND(todaySpent)} | Tổng nợ còn lại: ${formatVND(totalDebtRem)} | Tiền đã cứu khỏi FOMO: ${formatVND(fomoSaved)}
-- Sức khoẻ & thể lực: ${healthSummary}
-- Lịch Google Calendar hôm nay: ${todayCalText}
+DỮ LIỆU THỰC TẾ HÔM NAY (${todayKey}):
+- ${gameContext}
+- Kỷ luật: ${pct}% | Streak: ${overallStreak} ngày
+- Thói quen đã làm: ${doneHabits.length ? doneHabits.join(', ') : 'Chưa có'}
+- Thói quen chưa làm: ${todoHabits.length ? todoHabits.join(', ') : 'Đã xong hết!'}
+- Việc tự đặt hôm nay: ${customToday}
+- Nhiệm vụ hệ thống: ${sysQuests}
+- Tập trung: ${log.focusMinutes || 0} phút (${log.focusSessions || 0} phiên Pomodoro)
+- Chi hôm nay: ${formatVND(todaySpent)} | Tổng nợ còn: ${formatVND(totalDebtRem)} | Cứu khỏi FOMO: ${formatVND(fomoSaved)}
 - Đang cách ly 48h FOMO: ${fomoWaiting.length ? fomoWaiting.join(', ') : 'Không có'}
-- Mức năng lượng (1-5): ${log.mood || 'Chưa chọn'} | Ghi chú: ${log.note || '(Trống)'}`;
+- Thể lực: ${healthSummary}
+- Lịch Google Calendar hôm nay: ${todayCalText}
+- Năng lượng (1-5): ${log.mood || 'Chưa chọn'} | Ghi chú: ${log.note || '(Trống)'}`;
 }
 
-const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
+const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash';
 
 function getSelectedModel() {
   const saved = localStorage.getItem(GEMINI_MODEL_STORAGE);
