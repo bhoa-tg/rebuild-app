@@ -78,6 +78,36 @@ const DEFAULT_HEALTH = {
   workouts: []
 };
 
+const DEFAULT_RULES = [
+  // 1. Quản lý thời gian & Chống trì hoãn
+  { id: 'r1',  cat: 'Quản lý thời gian & Chống trì hoãn', title: 'Quy luật Parkinson', desc: 'Công việc sẽ phình ra để lấp đầy thời gian được giao → Rút ngắn deadline và chia khung giờ cố định.' },
+  { id: 'r2',  cat: 'Quản lý thời gian & Chống trì hoãn', title: 'Quy luật Hofstadter', desc: 'Mọi việc luôn tốn thời gian hơn dự tính → Với việc phức tạp, nhân đôi ước lượng và chừa khoảng đệm.' },
+  { id: 'r3',  cat: 'Quản lý thời gian & Chống trì hoãn', title: 'Quy tắc 2 phút', desc: 'Việc gì làm dưới 2 phút thì làm ngay lập tức, không đưa vào danh sách chờ.' },
+  { id: 'r4',  cat: 'Quản lý thời gian & Chống trì hoãn', title: 'Quy tắc 5 giây', desc: 'Khi do dự trước một việc tốt, đếm ngược 5-4-3-2-1 và hành động ngay trước khi não kịp biện minh.' },
+  { id: 'r5',  cat: 'Quản lý thời gian & Chống trì hoãn', title: 'Quy tắc 15 phút', desc: 'Luôn trừ hao để đến trước giờ hẹn hoặc chuẩn bị xong trước 10–15 phút.' },
+  { id: 'r6',  cat: 'Quản lý thời gian & Chống trì hoãn', title: 'Quy tắc OHIO (Chạm một lần)', desc: 'Đã mở tin nhắn, email hay cầm đồ vật lên thì xử lý dứt điểm luôn, không xem qua rồi để đó.' },
+  // 2. Tư duy giải quyết vấn đề & Ra quyết định
+  { id: 'r7',  cat: 'Tư duy giải quyết vấn đề & Ra quyết định', title: 'Dao cạo Occam', desc: 'Kiểm tra nguyên nhân đơn giản nhất, ít giả định nhất trước khi suy đoán kịch bản phức tạp.' },
+  { id: 'r8',  cat: 'Tư duy giải quyết vấn đề & Ra quyết định', title: 'Dao cạo Hanlon', desc: 'Không vội quy kết cho sự ác ý những gì có thể giải thích bằng sự sơ suất, bận rộn hoặc thiếu hiểu biết.' },
+  { id: 'r9',  cat: 'Tư duy giải quyết vấn đề & Ra quyết định', title: 'Hàng rào Chesterton', desc: 'Không vội xoá bỏ quy tắc, thói quen hay cấu trúc cũ cho đến khi hiểu rõ lý do ban đầu nó được tạo ra.' },
+  { id: 'r10', cat: 'Tư duy giải quyết vấn đề & Ra quyết định', title: 'Quy luật Hick', desc: 'Càng nhiều lựa chọn càng khó quyết định → Thu hẹp xuống tối đa 2–3 phương án tốt nhất.' },
+  { id: 'r11', cat: 'Tư duy giải quyết vấn đề & Ra quyết định', title: 'Quy tắc 10-10-10', desc: 'Khi phân vân hoặc nóng giận, đánh giá hậu quả của quyết định sau 10 phút, 10 tháng và 10 năm.' },
+  // 3. Hiệu suất, Dự án & Mục tiêu
+  { id: 'r12', cat: 'Hiệu suất, Dự án & Mục tiêu', title: 'Quy luật 80/20 (Pareto)', desc: 'Tìm ra 20% đầu việc cốt lõi tạo ra 80% kết quả để ưu tiên làm trước; cắt giảm phần râu ria.' },
+  { id: 'r13', cat: 'Hiệu suất, Dự án & Mục tiêu', title: 'Quy luật Brooks', desc: 'Dự án đang trễ không nên vội nhồi thêm người → Ưu tiên giảm phạm vi hoặc tối ưu quy trình hiện tại.' },
+  { id: 'r14', cat: 'Hiệu suất, Dự án & Mục tiêu', title: 'Quy luật Goodhart', desc: 'Khi chỉ số (số giờ, KPI) trở thành mục tiêu tối thượng, nó mất tác dụng → Luôn quay về chất lượng đầu ra thực tế.' },
+  { id: 'r15', cat: 'Hiệu suất, Dự án & Mục tiêu', title: 'Nguyên lý Peter', desc: 'Giỏi ở vai trò cũ không đồng nghĩa sẽ giỏi ở vai trò mới → Rèn bộ kỹ năng đặc thù trước khi nhận trách nhiệm cao hơn.' },
+  // 4. Thói quen, Tài chính & Sức khoẻ
+  { id: 'r16', cat: 'Thói quen, Tài chính & Sức khoẻ', title: 'Quy tắc 20 giây', desc: 'Giảm lực cản xuống dưới 20 giây cho thói quen tốt; tăng lực cản lên trên 20 giây cho thói quen xấu.' },
+  { id: 'r17', cat: 'Thói quen, Tài chính & Sức khoẻ', title: 'Không bỏ lỡ 2 lần', desc: 'Bỏ 1 ngày là tai nạn, bỏ 2 ngày liên tiếp là bắt đầu thói quen xấu → Luôn ưu tiên quay lại ngay hôm sau.' },
+  { id: 'r18', cat: 'Thói quen, Tài chính & Sức khoẻ', title: 'Quy tắc 1% mỗi ngày', desc: 'Tập trung vào tiến bộ nhỏ, bền vững mỗi ngày thay vì thay đổi cực đoan.' },
+  { id: 'r19', cat: 'Thói quen, Tài chính & Sức khoẻ', title: 'Quy tắc 72 giờ', desc: 'Với món đồ không thiết yếu, chờ đủ 72 tiếng trước khi mua để tránh mua sắm bốc đồng.' },
+  { id: 'r20', cat: 'Thói quen, Tài chính & Sức khoẻ', title: 'Quy tắc 50/30/20', desc: 'Phân bổ tài chính theo tỷ lệ 50% thiết yếu, 30% sở thích, 20% tiết kiệm/đầu tư.' },
+  { id: 'r21', cat: 'Thói quen, Tài chính & Sức khoẻ', title: 'Quy tắc 3-2-1 trước khi ngủ', desc: '3 giờ không ăn no, 2 giờ dừng việc căng thẳng, 1 giờ tắt màn hình.' },
+  { id: 'r22', cat: 'Thói quen, Tài chính & Sức khoẻ', title: 'Quy tắc 20-20-20', desc: 'Sau 20 phút nhìn màn hình, nhìn xa 6 mét trong 20 giây để bảo vệ mắt.' },
+  { id: 'r23', cat: 'Thói quen, Tài chính & Sức khoẻ', title: 'Quy tắc 80% (Hara Hachi Bu)', desc: 'Dừng ăn khi no khoảng 80% để giữ đầu óc tỉnh táo và tiêu hoá tốt.' }
+];
+
 const DEFAULT_PROFILE = {
   name: 'Chiến binh REBUILD',
   mantra: 'Kỷ luật tạo nên tự do — Chỉn chu, tự tin, tập trung mỗi ngày.',
@@ -107,6 +137,7 @@ function loadState() {
         },
         chatHistory: Array.isArray(parsed.chatHistory) ? parsed.chatHistory : [],
         journals: Array.isArray(parsed.journals) ? parsed.journals : [],
+        rules: Array.isArray(parsed.rules) && parsed.rules.length ? parsed.rules : [...DEFAULT_RULES],
         profile: { ...DEFAULT_PROFILE, ...(parsed.profile || {}) },
         game: parsed.game || null,
         updatedAt: parsed.updatedAt || 0
@@ -126,6 +157,7 @@ function loadState() {
     health: { ...DEFAULT_HEALTH, workouts: [] },
     chatHistory: [],
     journals: [],
+    rules: [...DEFAULT_RULES],
     profile: { ...DEFAULT_PROFILE },
     game: null,
     updatedAt: 0
@@ -487,6 +519,7 @@ function mergeStates(localSt, cloudSt) {
       ? (cloudSt.chatHistory || [])
       : (localSt.chatHistory || []),
     journals: mergeArrayById(localSt.journals, cloudSt.journals, preferCloud),
+    rules: mergeArrayById(localSt.rules || DEFAULT_RULES, cloudSt.rules || DEFAULT_RULES, preferCloud),
     profile: {
       name: (preferCloud ? cp.name : lp.name) || cp.name || lp.name || DEFAULT_PROFILE.name,
       mantra: (preferCloud ? cp.mantra : lp.mantra) || cp.mantra || lp.mantra || DEFAULT_PROFILE.mantra,
@@ -698,6 +731,7 @@ async function syncPull(silent = false) {
       },
       chatHistory: Array.isArray(cloudData.chatHistory) ? cloudData.chatHistory : [],
       journals: Array.isArray(cloudData.journals) ? cloudData.journals : [],
+      rules: Array.isArray(cloudData.rules) && cloudData.rules.length ? cloudData.rules : [...DEFAULT_RULES],
       profile: { ...DEFAULT_PROFILE, ...(cloudData.profile || {}) },
       game: window.Game ? window.Game.mergeCloud(state.game, cloudData.game) : (cloudData.game || state.game),
       updatedAt: cloudData.updatedAt || Date.now()
@@ -2028,8 +2062,8 @@ THỜI GIAN HIỆN TẠI (BẮT BUỘC KIỂM TRA TRƯỚC KHI TRẢ LỜI):
 
 QUY TẮC GIAO TIẾP BẮT BUỘC:
 1. LUÔN căn cứ đúng giờ hiện tại (${nowStr}): KHÔNG bao giờ chào sai buổi, KHÔNG gợi ý lịch cho khung giờ đã qua, KHÔNG khuyên vận động mạnh hay ăn uống lúc khuya (sau 21:30).
-2. Giọng điệu: thẳng thắn, gần gũi, khích lệ thực tế, KHÔNG sến, KHÔNG dài dòng, KHÔNG giáo điều.
-3. Độ dài: tối đa 4-6 dòng ngắn gọn (hoặc 2-3 gạch đầu dòng hành động làm được NGAY).
+2. Khi phân tích vấn đề, kế hoạch hay sự phân vân, hãy chọn đúng 1-3 quy tắc phù hợp nhất trong bộ 23 quy tắc của ${userName} (Parkinson, Hofstadter, 2 phút, 5 giây, 15 phút, OHIO, Occam, Hanlon, Chesterton, Hick, 10-10-10, 80/20, Brooks, Goodhart, Peter, 20 giây, Không bỏ lỡ 2 lần, 1%/ngày, 72h, 50/30/20, 3-2-1 trước ngủ, 20-20-20, 80% Hara Hachi Bu) để chỉ thẳng điểm nghẽn và đưa 1-3 hành động làm được NGAY.
+3. Giọng điệu: thẳng thắn, gần gũi, khích lệ thực tế, KHÔNG sến, KHÔNG dài dòng, KHÔNG giáo điều (tối đa 4-6 dòng).
 4. Mục tiêu của ${userName}: ngủ trước 23:00 (dậy 5:15), giảm lướt MXH, tập trung học, không ăn vặt/ăn đêm, trả hết nợ & chống FOMO, chơi bóng chuyền/tập luyện, ngoại hình chỉn chu. Tuyên ngôn: "${p.mantra || DEFAULT_PROFILE.mantra}".`;
 
   if (!shareContext) return base;
@@ -2792,6 +2826,88 @@ ${rawText}
 }
 
 /* ============================================================
+   23 CORE RULES HANDBOOK (BỘ QUY TẮC SỐNG)
+   ============================================================ */
+function renderRulesTab() {
+  const container = document.getElementById('rules-list-container');
+  const countEl = document.getElementById('rules-count-label');
+  if (!container) return;
+
+  if (!Array.isArray(state.rules) || !state.rules.length) {
+    state.rules = [...DEFAULT_RULES];
+  }
+  const query = (document.getElementById('rules-search')?.value || '').trim().toLowerCase();
+  const filtered = state.rules.filter(r => {
+    if (!query) return true;
+    return (
+      (r.title || '').toLowerCase().includes(query) ||
+      (r.desc || '').toLowerCase().includes(query) ||
+      (r.cat || '').toLowerCase().includes(query)
+    );
+  });
+
+  if (countEl) countEl.textContent = `${state.rules.length} quy tắc`;
+  container.innerHTML = '';
+
+  if (!filtered.length) {
+    container.innerHTML = '<div class="empty-state">Không tìm thấy quy tắc nào khớp từ khoá.</div>';
+    return;
+  }
+
+  // Nhóm theo danh mục
+  const groups = new Map();
+  filtered.forEach(r => {
+    const cat = r.cat || 'Khác';
+    if (!groups.has(cat)) groups.set(cat, []);
+    groups.get(cat).push(r);
+  });
+
+  let idx = 0;
+  groups.forEach((items, catName) => {
+    const det = document.createElement('details');
+    det.className = 'fold-card';
+    det.style.marginBottom = '10px';
+    if (query || idx === 0) det.open = true;
+    idx++;
+
+    const sum = document.createElement('summary');
+    sum.textContent = `${catName} (${items.length})`;
+    det.appendChild(sum);
+
+    const list = document.createElement('div');
+    list.className = 'shop-list';
+    items.forEach(rule => {
+      const row = document.createElement('div');
+      row.className = 'shop-row';
+      row.style.alignItems = 'flex-start';
+      row.innerHTML = `
+        <div style="flex:1;">
+          <strong>${escapeHtml(rule.title)}</strong>
+          <div class="muted small" style="margin-top:2px; line-height:1.5;">${escapeHtml(rule.desc)}</div>
+        </div>
+        <button type="button" class="btn-delete-habit btn-del-rule" title="Xoá quy tắc">×</button>
+      `;
+      row.querySelector('.btn-del-rule').addEventListener('click', async () => {
+        const ok = await uiConfirm({
+          icon: '🧭',
+          title: 'Xoá quy tắc',
+          message: `Xoá "${rule.title}" khỏi sổ quy tắc?`,
+          okText: 'Xoá',
+          danger: true
+        });
+        if (!ok) return;
+        state.rules = state.rules.filter(x => x.id !== rule.id);
+        saveState();
+        renderRulesTab();
+      });
+      list.appendChild(row);
+    });
+    det.appendChild(list);
+    container.appendChild(det);
+  });
+}
+
+/* ============================================================
    UTILITIES & EVENTS
    ============================================================ */
 function escapeHtml(str) {
@@ -2813,6 +2929,7 @@ function renderAll() {
   renderHealthTab();
   renderCalendarTab();
   renderJournalTab();
+  renderRulesTab();
   renderProgressTab();
   renderCoachTab();
   if (window.Game) window.Game.renderAll();
@@ -3472,6 +3589,26 @@ function initEvents() {
     openCoachModal();
     sendChatMessage('Dựa vào lịch Google Calendar hôm nay và các thói quen mình chưa làm, hãy sắp xếp giúp mình khung giờ tự học, chơi bóng chuyền/tập luyện và đi ngủ trước 23:00 thật hợp lý nhé!');
   });
+
+  // Core Rules Handbook Events
+  const rulesSearch = document.getElementById('rules-search');
+  if (rulesSearch) rulesSearch.addEventListener('input', renderRulesTab);
+  const ruleForm = document.getElementById('rule-add-form');
+  if (ruleForm) {
+    ruleForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const cat = document.getElementById('rule-cat').value;
+      const title = document.getElementById('rule-title').value.trim();
+      const desc = document.getElementById('rule-desc').value.trim();
+      if (!title || !desc) return;
+      if (!Array.isArray(state.rules)) state.rules = [...DEFAULT_RULES];
+      state.rules.push({ id: 'r_' + Date.now(), cat, title, desc, createdAt: Date.now() });
+      saveState();
+      ruleForm.reset();
+      renderRulesTab();
+      showToast(`🧭 Đã lưu quy tắc "${title}"!`);
+    });
+  }
 
   // AI Journal Events
   document.querySelectorAll('#journal-mood-buttons .mood-btn').forEach(btn => {

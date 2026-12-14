@@ -13,8 +13,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=36" />
-  <link rel="stylesheet" href="game.css?v=36" />
+  <link rel="stylesheet" href="styles.css?v=37" />
+  <link rel="stylesheet" href="game.css?v=37" />
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
@@ -559,6 +559,7 @@
           <button type="button" class="sub-tab" data-gamesub="shop">🛒 Cửa hàng</button>
           <button type="button" class="sub-tab" data-gamesub="badges">🏆 Huy hiệu</button>
           <button type="button" class="sub-tab" data-gamesub="journal">📖 Nhật ký</button>
+          <button type="button" class="sub-tab" data-gamesub="rules">🧭 Quy tắc</button>
           <button type="button" class="sub-tab" data-gamesub="progress">📈 Tiến độ</button>
         </div>
 
@@ -684,6 +685,39 @@
             </div>
 
             <div id="journal-list" class="journal-list"></div>
+          </div>
+        </div>
+
+        <div id="gamesub-rules" class="sub-panel">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3>🧭 Bộ quy tắc sống</h3>
+                <p id="rules-count-label" class="muted small">23 quy tắc</p>
+              </div>
+              <input type="search" id="rules-search" class="input" placeholder="🔍 Tìm quy tắc..." style="max-width: 210px;" />
+            </div>
+
+            <details class="fold-inline">
+              <summary>+ Thêm quy tắc riêng</summary>
+              <form id="rule-add-form" class="stack-form" style="margin-bottom: 0;">
+                <div class="form-row">
+                  <select id="rule-cat" class="input" style="max-width: 230px;">
+                    <option value="Quản lý thời gian & Chống trì hoãn">⏱️ Thời gian & Trì hoãn</option>
+                    <option value="Tư duy giải quyết vấn đề & Ra quyết định">🧠 Tư duy & Quyết định</option>
+                    <option value="Hiệu suất, Dự án & Mục tiêu">🎯 Hiệu suất & Mục tiêu</option>
+                    <option value="Thói quen, Tài chính & Sức khoẻ">🌿 Thói quen, Tiền & Sức khoẻ</option>
+                  </select>
+                  <input type="text" id="rule-title" class="input" placeholder="Tên quy tắc..." required />
+                </div>
+                <div class="form-row">
+                  <input type="text" id="rule-desc" class="input" placeholder="Nội dung ngắn gọn & cách áp dụng..." required />
+                  <button type="submit" class="btn btn-primary btn-sm">Lưu</button>
+                </div>
+              </form>
+            </details>
+
+            <div id="rules-list-container"></div>
           </div>
         </div>
 
@@ -945,7 +979,7 @@
   <!-- Toast Notification -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="game.js?v=36"></script>
-  <script src="app.js?v=36"></script>
+  <script src="game.js?v=37"></script>
+  <script src="app.js?v=37"></script>
 </body>
 </html>
