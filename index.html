@@ -13,8 +13,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=33" />
-  <link rel="stylesheet" href="game.css?v=33" />
+  <link rel="stylesheet" href="styles.css?v=34" />
+  <link rel="stylesheet" href="game.css?v=34" />
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
@@ -230,10 +230,28 @@
             </div>
 
             <div class="preset-pills">
-              <button class="preset-btn active" data-work="40" data-break="10">40 / 10</button>
               <button class="preset-btn" data-work="25" data-break="5">25 / 5</button>
+              <button class="preset-btn active" data-work="40" data-break="10">40 / 10</button>
               <button class="preset-btn" data-work="50" data-break="10">50 / 10</button>
+              <button class="preset-btn" data-work="60" data-break="15">60 / 15</button>
+              <button class="preset-btn" data-work="90" data-break="20">90 / 20</button>
             </div>
+
+            <details class="fold-inline" style="margin-bottom: 14px;">
+              <summary>⚙️ Tuỳ chỉnh phút</summary>
+              <div class="stack-form" style="margin-bottom: 0; gap: 10px;">
+                <div class="volume-row">
+                  <span class="muted small" style="min-width: 78px;">Tập trung</span>
+                  <input type="range" id="pomo-work-slider" class="volume-slider" min="5" max="120" step="5" value="40" />
+                  <span id="pomo-work-val" class="muted small" style="min-width: 48px; text-align: right; font-weight: 700;">40p</span>
+                </div>
+                <div class="volume-row">
+                  <span class="muted small" style="min-width: 78px;">Nghỉ ngắn</span>
+                  <input type="range" id="pomo-break-slider" class="volume-slider" min="1" max="30" step="1" value="10" />
+                  <span id="pomo-break-val" class="muted small" style="min-width: 48px; text-align: right; font-weight: 700;">10p</span>
+                </div>
+              </div>
+            </details>
 
             <div class="timer-display-wrap">
               <svg class="timer-ring" viewBox="0 0 200 200">
@@ -918,7 +936,7 @@
   <!-- Toast Notification -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="game.js?v=33"></script>
-  <script src="app.js?v=33"></script>
+  <script src="game.js?v=34"></script>
+  <script src="app.js?v=34"></script>
 </body>
 </html>

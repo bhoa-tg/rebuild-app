@@ -1023,16 +1023,46 @@ function copyCoachReport() {
 /* ============================================================
    FOCUS MODE (POMODORO + AMBIENT NOISE + THOUGHT PARKING)
    ============================================================ */
+const savedPomo = (() => {
+  try { return JSON.parse(localStorage.getItem('rebuild_pomo_prefs_v1') || '{}'); } catch { return {}; }
+})();
+
 const timer = {
-  workMins: 40,
-  breakMins: 10,
+  workMins: Number(savedPomo.workMins) || 40,
+  breakMins: Number(savedPomo.breakMins) || 10,
   isBreak: false,
-  remainingSec: 40 * 60,
-  totalSec: 40 * 60,
+  remainingSec: (Number(savedPomo.workMins) || 40) * 60,
+  totalSec: (Number(savedPomo.workMins) || 40) * 60,
   running: false,
   endTime: 0,
   interval: null
 };
+
+function applyPomoDurations(workMins, breakMins) {
+  clearInterval(timer.interval);
+  timer.running = false;
+  timer.endTime = 0;
+  timer.isBreak = false;
+  timer.workMins = workMins;
+  timer.breakMins = breakMins;
+  timer.totalSec = workMins * 60;
+  timer.remainingSec = timer.totalSec;
+  try { localStorage.setItem('rebuild_pomo_prefs_v1', JSON.stringify({ workMins, breakMins })); } catch (e) {}
+
+  const wSl = document.getElementById('pomo-work-slider');
+  const bSl = document.getElementById('pomo-break-slider');
+  const wVal = document.getElementById('pomo-work-val');
+  const bVal = document.getElementById('pomo-break-val');
+  if (wSl) wSl.value = workMins;
+  if (bSl) bSl.value = breakMins;
+  if (wVal) wVal.textContent = `${workMins}p`;
+  if (bVal) bVal.textContent = `${breakMins}p`;
+
+  document.querySelectorAll('.preset-btn').forEach(b => {
+    b.classList.toggle('active', Number(b.dataset.work) === workMins && Number(b.dataset.break) === breakMins);
+  });
+  renderTimer();
+}
 
 function renderTimer() {
   const m = String(Math.floor(timer.remainingSec / 60)).padStart(2, '0');
@@ -2691,20 +2721,31 @@ function initEvents() {
   // Copy Coach Report
   document.getElementById('btn-copy-coach').addEventListener('click', copyCoachReport);
 
-  // Focus Presets
+  // Focus Presets & Custom Sliders
   document.querySelectorAll('.preset-btn').forEach(btn => {
     btn.addEventListener('click', () => {
-      document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      clearInterval(timer.interval);
-      timer.running = false;
-      timer.isBreak = false;
-      timer.workMins = Number(btn.dataset.work);
-      timer.breakMins = Number(btn.dataset.break);
-      timer.totalSec = timer.workMins * 60;
-      timer.remainingSec = timer.totalSec;
-      renderTimer();
+      applyPomoDurations(Number(btn.dataset.work), Number(btn.dataset.break));
     });
+  });
+
+  const workSlider = document.getElementById('pomo-work-slider');
+  const breakSlider = document.getElementById('pomo-break-slider');
+  if (workSlider) {
+    workSlider.value = timer.workMins;
+    document.getElementById('pomo-work-val').textContent = `${timer.workMins}p`;
+    workSlider.addEventListener('input', (e) => {
+      applyPomoDurations(Number(e.target.value), timer.breakMins);
+    });
+  }
+  if (breakSlider) {
+    breakSlider.value = timer.breakMins;
+    document.getElementById('pomo-break-val').textContent = `${timer.breakMins}p`;
+    breakSlider.addEventListener('input', (e) => {
+      applyPomoDurations(timer.workMins, Number(e.target.value));
+    });
+  }
+  document.querySelectorAll('.preset-btn').forEach(b => {
+    b.classList.toggle('active', Number(b.dataset.work) === timer.workMins && Number(b.dataset.break) === timer.breakMins);
   });
 
   document.getElementById('btn-timer-toggle').addEventListener('click', toggleTimer);
