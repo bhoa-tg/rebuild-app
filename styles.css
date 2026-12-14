@@ -262,6 +262,66 @@ body.has-wallpaper .nav-tabs {
   background: var(--accent-soft);
 }
 
+/* Mini Floating Pomodoro Pill (Bottom-Left) */
+.pomo-mini-float {
+  position: fixed;
+  left: 20px;
+  bottom: calc(22px + env(safe-area-inset-bottom));
+  z-index: 160;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px 8px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--accent-border);
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.16);
+}
+
+.pomo-mini-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.pomo-mini-dot.running {
+  animation: pulseDot 1.4s ease-in-out infinite;
+}
+
+@keyframes pulseDot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.4; transform: scale(0.8); }
+}
+
+.pomo-mini-clock {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--text);
+  min-width: 50px;
+}
+
+.pomo-mini-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 12px;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+
+.pomo-mini-btn:hover {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+}
+
 /* Floating Coach AI Button & Modal */
 .coach-fab {
   position: fixed;

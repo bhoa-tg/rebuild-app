@@ -1064,10 +1064,100 @@ function applyPomoDurations(workMins, breakMins) {
   renderTimer();
 }
 
+let pipWindow = null;
+
+function syncPipAndMini(clockStr) {
+  // 1. Cập nhật tiêu đề tab trình duyệt khi đang chạy
+  document.title = timer.running
+    ? `${timer.isBreak ? '☕' : '⏱️'} ${clockStr} — REBUILD`
+    : 'REBUILD — Dự Án Tái Tạo Bản Thân';
+
+  // 2. Cập nhật Mini Pill góc dưới trái trong app
+  const miniClock = document.getElementById('pomo-mini-clock');
+  const miniToggle = document.getElementById('btn-mini-toggle');
+  const miniDot = document.getElementById('pomo-mini-dot');
+  if (miniClock) miniClock.textContent = clockStr;
+  if (miniToggle) miniToggle.textContent = timer.running ? '⏸' : '▶';
+  if (miniDot) miniDot.classList.toggle('running', timer.running);
+
+  // 3. Cập nhật cửa sổ nổi Always-on-Top (Document Picture-in-Picture) nếu đang mở
+  if (pipWindow && !pipWindow.closed) {
+    const pClock = pipWindow.document.getElementById('pip-clock');
+    const pPhase = pipWindow.document.getElementById('pip-phase');
+    const pToggle = pipWindow.document.getElementById('pip-toggle');
+    if (pClock) pClock.textContent = clockStr;
+    if (pPhase) pPhase.textContent = timer.isBreak ? '☕ Nghỉ ngắn' : '🎯 Tập trung';
+    if (pToggle) pToggle.textContent = timer.running ? '⏸ Dừng' : '▶ Chạy';
+  }
+}
+
+async function openMiniPomodoro() {
+  const miniEl = document.getElementById('pomo-mini-float');
+
+  // Nếu trình duyệt (Chrome/Edge trên Laptop) hỗ trợ Document Picture-in-Picture -> mở cửa sổ nổi luôn trên cùng!
+  if ('documentPictureInPicture' in window) {
+    try {
+      if (pipWindow && !pipWindow.closed) {
+        pipWindow.focus();
+        return;
+      }
+      pipWindow = await window.documentPictureInPicture.requestWindow({
+        width: 248,
+        height: 148
+      });
+      pipWindow.document.title = 'REBUILD Pomodoro';
+      pipWindow.document.body.innerHTML = `
+        <style>
+          * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+          body {
+            background: #f6f8fb; color: #0f172a; height: 100vh;
+            display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+            padding: 12px; user-select: none;
+          }
+          #pip-phase { font-size: 12px; font-weight: 700; color: #047857; background: #ecfdf5; padding: 2px 10px; border-radius: 999px; border: 1px solid #a7f3d0; }
+          #pip-clock { font-family: ui-monospace, Consolas, monospace; font-size: 38px; font-weight: 800; letter-spacing: -0.02em; line-height: 1; }
+          .row { display: flex; gap: 6px; margin-top: 2px; }
+          button {
+            border: 1px solid rgba(15,23,42,0.12); background: #fff; color: #0f172a;
+            border-radius: 10px; padding: 6px 12px; font-size: 12.5px; font-weight: 700; cursor: pointer;
+          }
+          #pip-toggle { background: #10b981; color: #fff; border-color: transparent; }
+          button:hover { filter: brightness(0.96); }
+        </style>
+        <div id="pip-phase">🎯 Tập trung</div>
+        <div id="pip-clock">40:00</div>
+        <div class="row">
+          <button id="pip-toggle">▶ Chạy</button>
+          <button id="pip-reset" title="Đặt lại">↺</button>
+          <button id="pip-skip" title="Đổi pha">⏭</button>
+        </div>
+      `;
+      pipWindow.document.getElementById('pip-toggle').addEventListener('click', toggleTimer);
+      pipWindow.document.getElementById('pip-reset').addEventListener('click', resetTimer);
+      pipWindow.document.getElementById('pip-skip').addEventListener('click', skipTimerPhase);
+      pipWindow.addEventListener('pagehide', () => { pipWindow = null; });
+      renderTimer();
+      return;
+    } catch (e) {
+      // Fallback sang Mini Pill bên dưới nếu trình duyệt từ chối PiP
+    }
+  }
+
+  // Fallback (iPad/Safari/Firefox): bật Mini Pill nổi góc dưới trái trong app
+  if (miniEl) {
+    miniEl.classList.toggle('hidden');
+    if (!miniEl.classList.contains('hidden')) {
+      showToast('⏱️ Đã bật đồng hồ nhỏ ở góc dưới trái!');
+    }
+  }
+}
+
 function renderTimer() {
   const m = String(Math.floor(timer.remainingSec / 60)).padStart(2, '0');
   const s = String(timer.remainingSec % 60).padStart(2, '0');
-  document.getElementById('timer-clock').textContent = `${m}:${s}`;
+  const clockStr = `${m}:${s}`;
+  document.getElementById('timer-clock').textContent = clockStr;
+  syncPipAndMini(clockStr);
 
   const circumference = 2 * Math.PI * 88;
   const progress = timer.totalSec ? (timer.totalSec - timer.remainingSec) / timer.totalSec : 0;
@@ -2821,6 +2911,16 @@ function initEvents() {
   document.getElementById('btn-timer-toggle').addEventListener('click', toggleTimer);
   document.getElementById('btn-timer-reset').addEventListener('click', resetTimer);
   document.getElementById('btn-timer-skip').addEventListener('click', skipTimerPhase);
+  const pipBtn = document.getElementById('btn-timer-pip');
+  if (pipBtn) pipBtn.addEventListener('click', openMiniPomodoro);
+  const miniToggleBtn = document.getElementById('btn-mini-toggle');
+  if (miniToggleBtn) miniToggleBtn.addEventListener('click', toggleTimer);
+  const miniCloseBtn = document.getElementById('btn-mini-close');
+  if (miniCloseBtn) {
+    miniCloseBtn.addEventListener('click', () => {
+      document.getElementById('pomo-mini-float')?.classList.add('hidden');
+    });
+  }
 
   // Focus Sound Studio Events
   document.querySelectorAll('#sound-modes .sound-chip').forEach(btn => {

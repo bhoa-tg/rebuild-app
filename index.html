@@ -13,8 +13,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=35" />
-  <link rel="stylesheet" href="game.css?v=35" />
+  <link rel="stylesheet" href="styles.css?v=36" />
+  <link rel="stylesheet" href="game.css?v=36" />
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
@@ -266,8 +266,9 @@
 
             <div class="timer-controls">
               <button id="btn-timer-toggle" class="btn btn-primary btn-lg">▶ Bắt đầu</button>
-              <button id="btn-timer-reset" class="btn btn-ghost">↺</button>
-              <button id="btn-timer-skip" class="btn btn-ghost">⏭</button>
+              <button id="btn-timer-reset" class="btn btn-ghost" title="Đặt lại">↺</button>
+              <button id="btn-timer-skip" class="btn btn-ghost" title="Đổi pha">⏭</button>
+              <button id="btn-timer-pip" class="btn btn-accent" title="Mở cửa sổ nhỏ nổi luôn trên cùng">🪟 Thu nhỏ</button>
             </div>
 
             <div class="sound-studio">
@@ -737,6 +738,14 @@
     </main>
   </div>
 
+  <!-- Mini Floating Pomodoro Pill (In-App + Fallback for iPad/Safari) -->
+  <div id="pomo-mini-float" class="pomo-mini-float hidden">
+    <span id="pomo-mini-dot" class="pomo-mini-dot"></span>
+    <span id="pomo-mini-clock" class="pomo-mini-clock">40:00</span>
+    <button type="button" id="btn-mini-toggle" class="pomo-mini-btn" title="Chạy / Tạm dừng">▶</button>
+    <button type="button" id="btn-mini-close" class="pomo-mini-btn" title="Ẩn">✕</button>
+  </div>
+
   <!-- Floating Coach AI Button -->
   <button type="button" id="btn-coach-fab" class="coach-fab" title="Mở Coach AI">🤖</button>
 
@@ -936,7 +945,7 @@
   <!-- Toast Notification -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="game.js?v=35"></script>
-  <script src="app.js?v=35"></script>
+  <script src="game.js?v=36"></script>
+  <script src="app.js?v=36"></script>
 </body>
 </html>
