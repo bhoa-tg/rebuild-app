@@ -1207,9 +1207,33 @@ function stopFocusSound() {
   }
 }
 
-function playSoftPianoNote(ctx, dest, freq, startTime, duration = 2.6, amp = 0.12) {
+function playWarmBassNote(ctx, dest, freq, startTime, duration = 3.5, amp = 0.13) {
+  const osc = ctx.createOscillator();
+  const filter = ctx.createBiquadFilter();
+  const gain = ctx.createGain();
+
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(freq, startTime);
+
+  filter.type = 'lowpass';
+  filter.frequency.setValueAtTime(320, startTime);
+
+  gain.gain.setValueAtTime(0.0001, startTime);
+  gain.gain.linearRampToValueAtTime(amp, startTime + 0.14);
+  gain.gain.exponentialRampToValueAtTime(0.0008, startTime + duration);
+
+  osc.connect(filter);
+  filter.connect(gain);
+  gain.connect(dest);
+
+  osc.start(startTime);
+  osc.stop(startTime + duration + 0.08);
+}
+
+function playSoftPianoNote(ctx, dest, freq, startTime, duration = 2.8, amp = 0.11) {
   const osc1 = ctx.createOscillator();
   const osc2 = ctx.createOscillator();
+  const osc2Gain = ctx.createGain();
   const filter = ctx.createBiquadFilter();
   const gain = ctx.createGain();
 
@@ -1217,24 +1241,26 @@ function playSoftPianoNote(ctx, dest, freq, startTime, duration = 2.6, amp = 0.1
   osc1.frequency.setValueAtTime(freq, startTime);
   osc2.type = 'sine';
   osc2.frequency.setValueAtTime(freq * 2, startTime);
+  osc2Gain.gain.value = 0.28; // Bồi âm nhẹ tạo tiếng felt piano ấm áp
 
   filter.type = 'lowpass';
-  filter.frequency.setValueAtTime(1100, startTime);
-  filter.frequency.exponentialRampToValueAtTime(360, startTime + duration);
+  filter.frequency.setValueAtTime(1250, startTime);
+  filter.frequency.exponentialRampToValueAtTime(340, startTime + duration);
 
   gain.gain.setValueAtTime(0.0001, startTime);
-  gain.gain.linearRampToValueAtTime(amp, startTime + 0.06);
+  gain.gain.linearRampToValueAtTime(amp, startTime + 0.045);
   gain.gain.exponentialRampToValueAtTime(0.0008, startTime + duration);
 
   osc1.connect(filter);
-  osc2.connect(filter);
+  osc2.connect(osc2Gain);
+  osc2Gain.connect(filter);
   filter.connect(gain);
   gain.connect(dest);
 
   osc1.start(startTime);
   osc2.start(startTime);
-  osc1.stop(startTime + duration + 0.05);
-  osc2.stop(startTime + duration + 0.05);
+  osc1.stop(startTime + duration + 0.06);
+  osc2.stop(startTime + duration + 0.06);
 }
 
 function startFocusSound(mode) {
@@ -1312,34 +1338,78 @@ function startFocusSound(mode) {
         ? '🧠 Sóng Alpha 10Hz (Tập trung sâu — đeo tai nghe để hiệu quả nhất!)'
         : '🌌 Sóng Theta 6Hz (Thư giãn & sáng tạo — đeo tai nghe để hiệu quả nhất!)');
     } else if (mode === 'piano') {
-      // Warm procedural ambient piano: Cmaj7 -> Am7 -> Fmaj7 -> G6
-      const chords = [
-        [261.63, 329.63, 392.00, 493.88], // Cmaj7
-        [220.00, 261.63, 329.63, 392.00], // Am7
-        [174.61, 220.00, 261.63, 329.63], // Fmaj7
-        [196.00, 246.94, 293.66, 329.63]  // G6
+      // Bản Piano Hoài Niệm hoàn chỉnh: Cấu trúc 12 ô nhịp (A -> A -> B) + Bass ấm + Giai điệu có câu + Vang mềm
+      const pianoBus = ctx.createGain();
+      pianoBus.gain.value = 1.0;
+
+      // Vang mềm (Soft Room Echo)
+      const delay = ctx.createDelay(1.0);
+      delay.delayTime.value = 0.42;
+      const delayFilter = ctx.createBiquadFilter();
+      delayFilter.type = 'lowpass';
+      delayFilter.frequency.value = 880;
+      const feedback = ctx.createGain();
+      feedback.gain.value = 0.28;
+      const wetGain = ctx.createGain();
+      wetGain.gain.value = 0.34;
+
+      pianoBus.connect(soundMasterGain);
+      pianoBus.connect(delay);
+      delay.connect(delayFilter);
+      delayFilter.connect(feedback);
+      feedback.connect(delay);
+      delayFilter.connect(wetGain);
+      wetGain.connect(soundMasterGain);
+      activeSoundNodes.push(pianoBus, delay, delayFilter, feedback, wetGain);
+
+      // 12 ô nhịp: 8 ô Đoạn A (trong trẻo) + 4 ô Đoạn B (hoài niệm sâu lắng)
+      const progression = [
+        // Đoạn A1
+        { bass: 130.81, chord: [261.63, 329.63, 392.00, 493.88], motif: [[659.25, 1.35], [587.33, 2.05], [523.25, 2.65]] }, // Cmaj7
+        { bass: 110.00, chord: [220.00, 261.63, 329.63, 392.00], motif: [[523.25, 1.40], [659.25, 2.20]] },                  // Am7
+        { bass: 87.31,  chord: [174.61, 220.00, 261.63, 329.63], motif: [[587.33, 1.30], [523.25, 1.95], [440.00, 2.65]] }, // Fmaj7
+        { bass: 98.00,  chord: [196.00, 246.94, 293.66, 329.63], motif: [[493.88, 1.50], [587.33, 2.35]] },                  // G6
+        // Đoạn A2 (biến tấu cao nhẹ)
+        { bass: 130.81, chord: [261.63, 329.63, 392.00, 493.88], motif: [[783.99, 1.35], [659.25, 2.05], [587.33, 2.70]] }, // Cmaj7
+        { bass: 110.00, chord: [220.00, 261.63, 329.63, 392.00], motif: [[659.25, 1.45], [523.25, 2.30]] },                  // Am7
+        { bass: 87.31,  chord: [174.61, 220.00, 261.63, 329.63], motif: [[523.25, 1.35], [587.33, 2.00], [659.25, 2.70]] }, // Fmaj7
+        { bass: 98.00,  chord: [196.00, 246.94, 293.66, 392.00], motif: [[587.33, 1.55]] },                                  // G
+        // Đoạn B (Điệp khúc hoài niệm: Dm9 -> Em7 -> Fmaj7 -> G9sus4)
+        { bass: 146.83, chord: [293.66, 349.23, 440.00, 523.25], motif: [[659.25, 1.25], [587.33, 1.95], [523.25, 2.65]] }, // Dm7
+        { bass: 164.81, chord: [246.94, 329.63, 392.00, 493.88], motif: [[783.99, 1.35], [659.25, 2.20]] },                  // Em7
+        { bass: 87.31,  chord: [174.61, 220.00, 261.63, 329.63], motif: [[880.00, 1.30], [783.99, 2.00], [659.25, 2.75]] }, // Fmaj7
+        { bass: 98.00,  chord: [196.00, 261.63, 293.66, 392.00], motif: [[587.33, 1.45], [523.25, 2.35]] }                   // G9sus4
       ];
-      const melodyPool = [523.25, 587.33, 659.25, 783.99, 880.00];
       let step = 0;
 
       const playBar = () => {
         if (currentSoundMode !== 'piano' || !soundMasterGain) return;
         const now = ctx.currentTime;
-        const chord = chords[step % chords.length];
-        chord.forEach((f, idx) => {
-          playSoftPianoNote(ctx, soundMasterGain, f, now + idx * 0.22, 3.2, 0.11);
+        const bar = progression[step % progression.length];
+
+        // 1. Nốt trầm ấm nâng đỡ cả ô nhịp
+        playWarmBassNote(ctx, pianoBus, bar.bass, now, 3.6, 0.13);
+
+        // 2. Rải hợp âm mềm mại với độ lệch thời gian tự nhiên như tay người chơi
+        bar.chord.forEach((f, idx) => {
+          const jitter = (Math.random() - 0.5) * 0.03;
+          playSoftPianoNote(ctx, pianoBus, f, now + 0.08 + idx * 0.23 + jitter, 3.3, 0.095);
         });
-        // Gentle sparse melody note
-        if (Math.random() > 0.25) {
-          const mel = melodyPool[Math.floor(Math.random() * melodyPool.length)];
-          playSoftPianoNote(ctx, soundMasterGain, mel, now + 1.4, 2.4, 0.08);
+
+        // 3. Câu giai điệu có cảm xúc (đôi khi giữ khoảng lặng tự nhiên để không rối tai)
+        if (Math.random() > 0.15) {
+          bar.motif.forEach(([freq, offset], i) => {
+            const jitter = (Math.random() - 0.5) * 0.04;
+            const softness = 0.075 - i * 0.008;
+            playSoftPianoNote(ctx, pianoBus, freq, now + offset + jitter, 2.4, Math.max(0.05, softness));
+          });
         }
         step++;
       };
 
       playBar();
-      pianoInterval = setInterval(playBar, 3400);
-      showToast('🎹 Đang phát nhạc Piano không lời nhẹ nhàng');
+      pianoInterval = setInterval(playBar, 3600);
+      showToast('🎹 Piano Hoài Niệm (Bản hoàn chỉnh 12 ô nhịp)');
     }
   } catch (e) {
     showToast('Trình duyệt chặn âm thanh tự động — bấm lại lần nữa nhé!');
