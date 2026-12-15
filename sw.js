@@ -1,4 +1,4 @@
-const CACHE_NAME = 'rebuild-pwa-v38';
+const CACHE_NAME = 'rebuild-pwa-v39';
 const ASSETS = [
   './',
   './index.html',

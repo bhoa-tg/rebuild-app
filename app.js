@@ -41,6 +41,18 @@ const DEFAULT_HABITS = [
     emoji: '✨',
     title: 'Ngoại hình chỉn chu',
     desc: 'Gọn gàng, vệ sinh/skincare, giữ tư thế tự tin'
+  },
+  {
+    id: 'whitespace',
+    emoji: '🫧',
+    title: '15p khoảng trắng (không màn hình)',
+    desc: 'Không điện thoại, không tai nghe — xả rác bộ nhớ tạm cho não'
+  },
+  {
+    id: 'singletask',
+    emoji: '🎯',
+    title: 'Đọc sâu & Làm từng việc một',
+    desc: 'Học tập trung, chơi hết mình — không vừa làm vừa lướt'
   }
 ];
 
@@ -105,7 +117,17 @@ const DEFAULT_RULES = [
   { id: 'r20', cat: 'Thói quen, Tài chính & Sức khoẻ', title: 'Quy tắc 50/30/20', desc: 'Phân bổ tài chính theo tỷ lệ 50% thiết yếu, 30% sở thích, 20% tiết kiệm/đầu tư.' },
   { id: 'r21', cat: 'Thói quen, Tài chính & Sức khoẻ', title: 'Quy tắc 3-2-1 trước khi ngủ', desc: '3 giờ không ăn no, 2 giờ dừng việc căng thẳng, 1 giờ tắt màn hình.' },
   { id: 'r22', cat: 'Thói quen, Tài chính & Sức khoẻ', title: 'Quy tắc 20-20-20', desc: 'Sau 20 phút nhìn màn hình, nhìn xa 6 mét trong 20 giây để bảo vệ mắt.' },
-  { id: 'r23', cat: 'Thói quen, Tài chính & Sức khoẻ', title: 'Quy tắc 80% (Hara Hachi Bu)', desc: 'Dừng ăn khi no khoảng 80% để giữ đầu óc tỉnh táo và tiêu hoá tốt.' }
+  { id: 'r23', cat: 'Thói quen, Tài chính & Sức khoẻ', title: 'Quy tắc 80% (Hara Hachi Bu)', desc: 'Dừng ăn khi no khoảng 80% để giữ đầu óc tỉnh táo và tiêu hoá tốt.' },
+  // 5. Bộ khung 3 lớp: Tâm trí thông suốt (Tư duy - Thói quen - Hành động)
+  { id: 'r24', cat: 'Bộ khung 3 lớp: Tâm trí thông suốt', title: 'Tư duy: Công nghệ là công cụ, mình cầm lái', desc: 'Trước khi mở app, tự hỏi: Mình đang dùng nó phục vụ mục tiêu hay đang bị nó dẫn đi?' },
+  { id: 'r25', cat: 'Bộ khung 3 lớp: Tâm trí thông suốt', title: 'Tư duy: Giữ trục cố định chống FOMO', desc: 'Không cần biết mọi thứ — giữ vững trục: sức khoẻ, tự học, tư duy phản biện, quan hệ thật.' },
+  { id: 'r26', cat: 'Bộ khung 3 lớp: Tâm trí thông suốt', title: 'Tư duy: Làm bạn với sự nhàm chán', desc: 'Lúc rảnh không nạp thông tin mới là lúc não tiêu hoá kiến thức cũ và sáng suốt nhất.' },
+  { id: 'r27', cat: 'Bộ khung 3 lớp: Tâm trí thông suốt', title: 'Thói quen: 10–15p khoảng trắng mỗi ngày', desc: 'Hoàn toàn không màn hình, không tai nghe (đi bộ, uống nước, nhìn ra ngoài) để xả rác cho não.' },
+  { id: 'r28', cat: 'Bộ khung 3 lớp: Tâm trí thông suốt', title: 'Thói quen: Đọc sâu & Viết ra', desc: 'Đọc sách/bài dài rèn sức bền tập trung; viết nhật ký/ghi chú kéo suy nghĩ lộn xộn ra khỏi đầu.' },
+  { id: 'r29', cat: 'Bộ khung 3 lớp: Tâm trí thông suốt', title: 'Thói quen: Chăm phần cứng (Ngủ & Vận động)', desc: 'Ngủ đủ giấc và vận động đều đặn giúp trí tuệ minh mẫn hơn mọi mẹo tâm lý.' },
+  { id: 'r30', cat: 'Bộ khung 3 lớp: Tâm trí thông suốt', title: 'Hành động: Tắt thông báo rác', desc: 'Chỉ giữ thông báo từ người thật; tắt sạch thông báo app, tin tức, khuyến mãi.' },
+  { id: 'r31', cat: 'Bộ khung 3 lớp: Tâm trí thông suốt', title: 'Hành động: Làm từng việc một (Single-tasking)', desc: 'Học thì tập trung trọn vẹn; chơi game với bạn hay nghỉ ngơi thì chơi hết mình, không vừa làm vừa lướt.' },
+  { id: 'r32', cat: 'Bộ khung 3 lớp: Tâm trí thông suốt', title: 'Hành động: Tự kiểm toán cuối tuần (5–10p)', desc: 'Hỏi 2 câu mỗi Chủ Nhật: Việc gì làm đầu óc sáng suốt & vui hơn? Việc gì hút cạn năng lượng? Giữ cái đầu, cắt cái sau.' }
 ];
 
 const DEFAULT_PROFILE = {
@@ -165,6 +187,18 @@ function loadState() {
 }
 
 let state = loadState();
+// Nạp 1 lần bộ khung 3 lớp (2 thói quen mới + 9 quy tắc tâm trí thông suốt) cho người dùng hiện tại
+if (!localStorage.getItem('rebuild_clarity_pack_v1')) {
+  const existingH = new Set((state.habits || []).map(h => h.id));
+  ['whitespace', 'singletask'].forEach(id => {
+    const defH = DEFAULT_HABITS.find(h => h.id === id);
+    if (defH && !existingH.has(id)) state.habits.push(defH);
+  });
+  if (!Array.isArray(state.rules)) state.rules = [...DEFAULT_RULES];
+  const existingR = new Set(state.rules.map(r => r.id));
+  DEFAULT_RULES.forEach(r => { if (!existingR.has(r.id)) state.rules.push(r); });
+  localStorage.setItem('rebuild_clarity_pack_v1', '1');
+}
 window.state = state;
 if (window.Game) window.Game.migrate(state);
 let cloudSyncTimer = null;
@@ -3651,6 +3685,16 @@ function initEvents() {
   }
 
   // AI Journal Events
+  const auditBtn = document.getElementById('btn-weekly-audit');
+  if (auditBtn) {
+    auditBtn.addEventListener('click', () => {
+      const box = document.getElementById('journal-raw-input');
+      if (!box) return;
+      box.value = `🧭 KIỂM TOÁN CUỐI TUẦN:\n1. Tuần rồi việc gì làm đầu óc mình sáng suốt và vui hơn?\n- \n\n2. Việc gì hút cạn năng lượng của mình (cần cắt bớt)?\n- `;
+      box.focus();
+      showToast('🧭 Đã điền sẵn mẫu Kiểm toán cuối tuần (5–10 phút)!');
+    });
+  }
   document.querySelectorAll('#journal-mood-buttons .mood-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       document.querySelectorAll('#journal-mood-buttons .mood-btn').forEach(b => b.classList.remove('active'));
