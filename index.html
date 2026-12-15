@@ -13,8 +13,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=37" />
-  <link rel="stylesheet" href="game.css?v=37" />
+  <link rel="stylesheet" href="styles.css?v=38" />
+  <link rel="stylesheet" href="game.css?v=38" />
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
@@ -802,11 +802,11 @@
         <div class="form-row">
           <input type="password" id="gemini-api-key" class="input" placeholder="Gemini API Key..." autocomplete="off" />
           <select id="gemini-model" class="input" style="max-width: 210px;">
-            <option value="gemini-3.5-pro">gemini-3.5-pro (Mạnh nhất)</option>
-            <option value="gemini-3.5-flash">gemini-3.5-flash (Thông minh)</option>
-            <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Nhanh)</option>
+            <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Ổn định)</option>
+            <option value="gemini-3.5-flash">gemini-3.5-flash</option>
             <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite</option>
           </select>
+          <button type="button" id="btn-fetch-models" class="btn btn-ghost btn-sm" title="Tải danh sách model thật từ API Key">🔄</button>
           <button id="btn-save-key" class="btn btn-primary btn-sm">Lưu</button>
         </div>
         <label class="checkbox-row">
@@ -979,7 +979,7 @@
   <!-- Toast Notification -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="game.js?v=37"></script>
-  <script src="app.js?v=37"></script>
+  <script src="game.js?v=38"></script>
+  <script src="app.js?v=38"></script>
 </body>
 </html>

@@ -2117,15 +2117,49 @@ DỮ LIỆU THỰC TẾ HÔM NAY (${todayKey}):
 - Năng lượng (1-5): ${log.mood || 'Chưa chọn'} | Ghi chú: ${log.note || '(Trống)'}`;
 }
 
-const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash';
+const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
 
 function getSelectedModel() {
   const saved = localStorage.getItem(GEMINI_MODEL_STORAGE);
-  if (!saved || saved === 'gemini-2.5-flash' || saved === 'gemini-2.0-flash') {
+  if (!saved || saved === 'gemini-2.5-flash' || saved === 'gemini-2.0-flash' || saved === 'gemini-3.5-pro') {
     localStorage.setItem(GEMINI_MODEL_STORAGE, DEFAULT_GEMINI_MODEL);
     return DEFAULT_GEMINI_MODEL;
   }
   return saved;
+}
+
+async function fetchAvailableGeminiModels(silent = false) {
+  const apiKey = (document.getElementById('gemini-api-key')?.value || localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim();
+  if (!apiKey) {
+    if (!silent) showToast('Nhập Gemini API Key trước nhé!');
+    return;
+  }
+  try {
+    const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models', {
+      headers: { 'x-goog-api-key': apiKey }
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data?.error?.message || `HTTP ${res.status}`);
+    const models = (data.models || [])
+      .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+      .map(m => (m.name || '').replace(/^models\//, ''))
+      .filter(name => name.startsWith('gemini-'));
+
+    const sel = document.getElementById('gemini-model');
+    if (sel && models.length) {
+      const current = getSelectedModel();
+      sel.innerHTML = models.map(m => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join('');
+      if (models.includes(current)) {
+        sel.value = current;
+      } else {
+        sel.value = models[0];
+        localStorage.setItem(GEMINI_MODEL_STORAGE, models[0]);
+      }
+      if (!silent) showToast(`🔄 Đã tải ${models.length} model khả dụng từ API Key của bạn!`);
+    }
+  } catch (err) {
+    if (!silent) showToast(`⚠️ Không tải được danh sách model: ${err.message}`);
+  }
 }
 
 function renderCoachTab() {
@@ -3272,8 +3306,14 @@ function initEvents() {
 
   document.getElementById('gemini-model').addEventListener('change', (e) => {
     localStorage.setItem(GEMINI_MODEL_STORAGE, e.target.value);
+    saveState();
     renderCoachTab();
   });
+
+  const fetchModelsBtn = document.getElementById('btn-fetch-models');
+  if (fetchModelsBtn) {
+    fetchModelsBtn.addEventListener('click', () => fetchAvailableGeminiModels(false));
+  }
 
   document.querySelectorAll('#quick-prompts .chip-btn').forEach(btn => {
     btn.addEventListener('click', () => {
