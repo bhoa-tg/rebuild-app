@@ -146,7 +146,7 @@
       },
       season: { id: currentSeasonId(), stats: { xp: 0, bosses: 0, badges: 0, perfectDays: 0 } },
       seasonHistory: [],
-      settings: { fx: true, sound: false, radarOpen: true }
+      settings: { fx: true, sound: true, radarOpen: true }
     };
   }
 
@@ -194,6 +194,12 @@
       seasonHistory: Array.isArray(g.seasonHistory) ? g.seasonHistory : [],
       settings: { ...def.settings, ...(g.settings || {}) }
     };
+
+    // Bật mặc định âm thanh thưởng cho bản nâng cấp v40 (vẫn có thể tắt trong cài đặt)
+    if (!localStorage.getItem('rebuild_sfx_enabled_v40')) {
+      appState.game.settings.sound = true;
+      localStorage.setItem('rebuild_sfx_enabled_v40', '1');
+    }
 
     // Nếu đang ở bộ 3 phần thưởng mẫu cũ -> tự nâng cấp lên bộ 9 phần thưởng chuẩn
     const curRw = appState.game.shop.customRewards;
@@ -257,6 +263,12 @@
     return counters;
   }
 
+  // Theo dõi vị trí chạm/bấm gần nhất để bung tia sáng ngay tại nút vừa bấm
+  let lastPointer = { x: window.innerWidth / 2, y: window.innerHeight * 0.4 };
+  document.addEventListener('pointerdown', (e) => {
+    lastPointer = { x: e.clientX, y: e.clientY };
+  }, { passive: true });
+
   // Hàng đợi ăn mừng lên cấp (tránh chồng chéo khi lên nhiều cấp)
   const levelUpQueue = [];
   let showingLevelUp = false;
@@ -264,6 +276,22 @@
   function enqueueLevelUp(newLevel) {
     levelUpQueue.push(newLevel);
     if (!showingLevelUp) processLevelUpQueue();
+  }
+
+  function showLevelUpBanner(lv, title) {
+    const g = getGameState();
+    if (!g?.settings?.fx || reducedMotion()) return;
+    const old = document.querySelector('.game-levelup-banner');
+    if (old) old.remove();
+    const banner = document.createElement('div');
+    banner.className = 'game-levelup-banner';
+    banner.innerHTML = `
+      <div class="lu-tag">LEVEL UP!</div>
+      <div class="lu-lv">LV.${lv}</div>
+      <div class="lu-title">${title}</div>
+    `;
+    document.body.appendChild(banner);
+    setTimeout(() => banner.remove(), 2200);
   }
 
   function processLevelUpQueue() {
@@ -274,40 +302,120 @@
     showingLevelUp = true;
     const lv = levelUpQueue.shift();
     const title = getTitleForLevel(lv);
-    playTing(784, 0.16);
+    playGameSfx('levelup');
+    showLevelUpBanner(lv, title);
     if (typeof global.showToast === 'function') {
-      global.showToast(`🎉 Lên cấp LV.${lv} — ${title}!`);
+      global.showToast(`👑 Lên cấp LV.${lv} — ${title}!`);
     }
-    spawnConfettiBurst();
+    spawnConfettiBurst(38);
     setTimeout(processLevelUpQueue, 2400);
   }
 
-  // Âm thanh "ting" nhẹ (mặc định tắt trong settings.sound)
-  function playTing(freq = 660, duration = 0.12) {
+  // Bộ âm thanh Game kích thích (Web Audio API dùng chung 1 AudioContext)
+  let gameAudioCtx = null;
+  function getGameAudioCtx() {
+    const Ctx = global.AudioContext || global.webkitAudioContext;
+    if (!Ctx) return null;
+    if (!gameAudioCtx) gameAudioCtx = new Ctx();
+    if (gameAudioCtx.state === 'suspended') gameAudioCtx.resume();
+    return gameAudioCtx;
+  }
+
+  function playTone(ctx, freq, startOffset, duration, type = 'triangle', vol = 0.14) {
+    const now = ctx.currentTime + startOffset;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(vol, now + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + duration + 0.02);
+  }
+
+  function playGameSfx(kind = 'coin') {
     const g = getGameState();
     if (!g?.settings?.sound) return;
     try {
-      const Ctx = global.AudioContext || global.webkitAudioContext;
-      if (!Ctx) return;
-      const ctx = new Ctx();
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.value = freq;
-      gain.gain.setValueAtTime(0.06, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start();
-      osc.stop(ctx.currentTime + duration);
+      const ctx = getGameAudioCtx();
+      if (!ctx) return;
+
+      if (kind === 'coin') {
+        // Tiếng ăn xu sáng & nảy kiểu Duolingo / Mario Coin (E5 -> B5)
+        playTone(ctx, 659.25, 0,    0.11, 'triangle', 0.15);
+        playTone(ctx, 987.77, 0.07, 0.24, 'triangle', 0.18);
+        playTone(ctx, 1975.5, 0.07, 0.18, 'sine',     0.07);
+      } else if (kind === 'quest') {
+        // Arpeggio 4 nốt chiến thắng (C5 -> E5 -> G5 -> C6)
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+          playTone(ctx, f, i * 0.065, 0.28, 'triangle', 0.16);
+          playTone(ctx, f * 2, i * 0.065, 0.18, 'sine', 0.05);
+        });
+      } else if (kind === 'levelup') {
+        // RPG Fanfare 5 nốt rực rỡ (C5 -> E5 -> G5 -> B5 -> C6 + hợp âm ngân)
+        const seq = [
+          [523.25, 0.00, 0.16],
+          [659.25, 0.09, 0.16],
+          [783.99, 0.18, 0.16],
+          [987.77, 0.27, 0.18],
+          [1046.5, 0.36, 0.55]
+        ];
+        seq.forEach(([f, t, d]) => {
+          playTone(ctx, f, t, d, 'triangle', 0.18);
+          playTone(ctx, f * 1.5, t, d * 0.8, 'sine', 0.05);
+        });
+        playTone(ctx, 523.25, 0.36, 0.55, 'sine', 0.12);
+        playTone(ctx, 659.25, 0.36, 0.55, 'sine', 0.10);
+      } else if (kind === 'revoke') {
+        playTone(ctx, 330, 0,    0.09, 'sine', 0.09);
+        playTone(ctx, 240, 0.07, 0.14, 'sine', 0.08);
+      }
     } catch (e) {}
+  }
+
+  function playTing(freq = 660, duration = 0.12) {
+    playGameSfx(freq >= 700 ? 'quest' : 'coin');
   }
 
   function reducedMotion() {
     return global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches;
   }
 
-  // Số "+XP" bay lên nhẹ nhàng (dùng transform/opacity)
+  // Hiệu ứng tia sáng bung ra tại điểm vừa bấm + chớp sáng thanh XP
+  function spawnSparkleAtPointer() {
+    const g = getGameState();
+    if (!g?.settings?.fx || reducedMotion()) return;
+    const colors = ['#10b981', '#0ea5e9', '#f59e0b', '#8b5cf6', '#ec4899'];
+    const wrap = document.createElement('div');
+    wrap.className = 'game-sparkle-burst';
+    wrap.style.left = `${lastPointer.x}px`;
+    wrap.style.top = `${lastPointer.y}px`;
+    for (let i = 0; i < 12; i++) {
+      const sp = document.createElement('span');
+      sp.className = 'game-sparkle-ray';
+      const angle = (i * 30 + (Math.random() - 0.5) * 14) * (Math.PI / 180);
+      const dist = 34 + Math.random() * 28;
+      sp.style.background = colors[i % colors.length];
+      sp.style.setProperty('--sx', `${Math.cos(angle) * dist}px`);
+      sp.style.setProperty('--sy', `${Math.sin(angle) * dist}px`);
+      wrap.appendChild(sp);
+    }
+    document.body.appendChild(wrap);
+    setTimeout(() => wrap.remove(), 650);
+
+    // Chớp sáng thanh XP
+    const xpBar = document.getElementById('xp-bar-fill');
+    if (xpBar) {
+      xpBar.classList.remove('xp-pulse');
+      void xpBar.offsetWidth;
+      xpBar.classList.add('xp-pulse');
+    }
+  }
+
+  // Số "+XP" bay lên tại gần điểm bấm hoặc góc trên
   function showFloatingXP(xp, coins, statCode, isRevoke = false) {
     const g = getGameState();
     if (!g?.settings?.fx || reducedMotion()) return;
@@ -319,28 +427,32 @@
     if (statCode) parts.push(statCode);
     el.textContent = parts.join(' • ');
     document.body.appendChild(el);
-    setTimeout(() => el.remove(), 1300);
+    setTimeout(() => el.remove(), 1400);
+    if (!isRevoke) spawnSparkleAtPointer();
   }
 
-  // Confetti CSS nhẹ không cần thư viện ngoài
-  function spawnConfettiBurst() {
+  // Confetti CSS rực rỡ (nhiều mảnh, nhiều hình dạng, không lag iPhone)
+  function spawnConfettiBurst(count = 26) {
     const g = getGameState();
     if (!g?.settings?.fx || reducedMotion()) return;
-    const colors = ['#10b981', '#0ea5e9', '#f59e0b', '#8b5cf6', '#ec4899'];
+    const colors = ['#10b981', '#0ea5e9', '#f59e0b', '#8b5cf6', '#ec4899', '#fbbf24'];
     const wrap = document.createElement('div');
     wrap.className = 'game-confetti-wrap';
-    for (let i = 0; i < 18; i++) {
+    for (let i = 0; i < count; i++) {
       const dot = document.createElement('span');
       dot.className = 'game-confetti-dot';
-      dot.style.left = `${20 + Math.random() * 60}%`;
+      dot.style.left = `${15 + Math.random() * 70}%`;
+      dot.style.top = `${35 + Math.random() * 20}%`;
+      dot.style.width = `${6 + Math.random() * 5}px`;
+      dot.style.height = `${6 + Math.random() * 7}px`;
       dot.style.background = colors[i % colors.length];
-      dot.style.setProperty('--dx', `${(Math.random() - 0.5) * 180}px`);
-      dot.style.setProperty('--dy', `${-60 - Math.random() * 120}px`);
-      dot.style.animationDelay = `${Math.random() * 0.12}s`;
+      dot.style.setProperty('--dx', `${(Math.random() - 0.5) * 280}px`);
+      dot.style.setProperty('--dy', `${-90 - Math.random() * 170}px`);
+      dot.style.animationDelay = `${Math.random() * 0.14}s`;
       wrap.appendChild(dot);
     }
     document.body.appendChild(wrap);
-    setTimeout(() => wrap.remove(), 1100);
+    setTimeout(() => wrap.remove(), 1250);
   }
 
   // Lấy state hiện tại từ app.js
@@ -423,6 +535,7 @@
     delete g.eventLog[eventKey];
     const statCode = rec.stat ? GAME_RULES.statsMeta[rec.stat]?.code : '';
     showFloatingXP(rec.xp || 0, rec.coins || 0, statCode, true);
+    playGameSfx('revoke');
     return true;
   }
 
@@ -552,11 +665,13 @@
     }
     checkBadges();
 
-    // Hiệu ứng & âm thanh
+    // Hiệu ứng & âm thanh kích thích theo độ lớn phần thưởng
     if (xpGain > 0 || coinGain > 0) {
       const statCode = rule.stat ? GAME_RULES.statsMeta[rule.stat]?.code : '';
       showFloatingXP(xpGain, coinGain, statCode, false);
-      playTing(640, 0.1);
+      const isBig = ['habit_perfect', 'pr_broken', 'debt_paid_full', 'daily_all_quests'].includes(event);
+      playGameSfx(isBig ? 'quest' : 'coin');
+      if (isBig) spawnConfettiBurst(26);
     }
 
     // Hàng đợi ăn mừng lên cấp
@@ -1060,7 +1175,8 @@
         if (typeof global.showToast === 'function') {
           global.showToast(`🏆 Mở khoá huy hiệu: ${first.icon} ${first.name}!`);
         }
-        spawnConfettiBurst();
+        playGameSfx('levelup');
+        spawnConfettiBurst(34);
       }
     }
   }
